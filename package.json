@@ -1,0 +1,63 @@
+{
+  "name": "opencode-rdf-toolkit",
+  "version": "0.1.0",
+  "description": "Allow opencode to work with RDF knowledge graphs",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "rdf",
+    "solid",
+    "linked",
+    "data"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "Angelo Veltens",
+    "email": "inbox+opencode-rdf-toolkit@veltens.org",
+    "url": "https://angelo.veltens.org/profile/card#me"
+  },
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "rimraf ./dist && tsc",
+    "dev": "tsc --watch",
+    "lint": "eslint ./src --ext .ts",
+    "prepare": "npm run build",
+    "prepublishOnly": "npm run build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:ui": "vitest --ui"
+  },
+  "peerDependencies": {
+    "@opencode-ai/plugin": "*"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@opencode-ai/plugin": "latest",
+    "@types/bun": "latest",
+    "@vitest/ui": "^4.1.0",
+    "eslint": "^10.0.3",
+    "prettier": "^3.8.1",
+    "rimraf": "^6.1.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.57.0",
+    "vitest": "^4.1.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/angelo-v/opencode-rdf-toolkit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/angelo-v/opencode-rdf-toolkit/issues"
+  },
+  "homepage": "https://github.com/angelo-v/opencode-rdf-toolkit#readme"
+}
