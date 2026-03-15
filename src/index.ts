@@ -1,5 +1,6 @@
 import type { Plugin } from "@opencode-ai/plugin";
 import { sparqlQuery } from "./sparql-query.js";
+import { wikidataQuery } from "./wikidata-query.js";
 
 /**
  * RDF Toolkit Plugin for OpenCode
@@ -21,8 +22,13 @@ export const RDFToolkitPlugin: Plugin = async (ctx) => {
   return {
     tool: {
       sparql_query: sparqlQuery,
+      wikidata_query: wikidataQuery,
     },
   };
 };
 
 export default RDFToolkitPlugin;
+
+// Export individual tools for direct use
+export { sparqlQuery } from "./sparql-query.js";
+export { wikidataQuery } from "./wikidata-query.js";

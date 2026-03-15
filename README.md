@@ -21,6 +21,25 @@ OpenCode will automatically install the plugin on startup.
 
 ## Features
 
+### Wikidata Query Tool
+
+Query Wikidata for factual information about the world using the `wikidata_query` tool. This tool is optimized for querying the Wikidata knowledge base, which contains structured data about people, places, events, concepts, and more.
+
+**Key Features:**
+
+- Automatic Wikidata prefix injection (wd:, wdt:, p:, ps:, pq:, etc.)
+- Optimized default timeout for Wikidata queries (30 seconds)
+- Helpful error messages with guidance for common issues
+- Support for Wikidata-specific features like the label service
+
+**Use Cases:**
+
+- Historical facts and events
+- Geographical data and locations
+- Information about people and organizations
+- Scientific concepts and classifications
+- Cultural and general world knowledge
+
 ### SPARQL Query Tool
 
 Execute SPARQL queries over RDF data sources using the `sparql_query` tool. This tool uses Comunica under the hood to provide flexible querying capabilities.
@@ -41,6 +60,36 @@ Execute SPARQL queries over RDF data sources using the `sparql_query` tool. This
 - Any URL serving RDF data
 
 ## Usage Examples
+
+### Wikidata Queries
+
+#### Find Information About a Person
+
+```
+Who is Douglas Adams and when was he born?
+```
+
+OpenCode will construct a Wikidata query like:
+
+```json
+{
+  "query": "SELECT ?personLabel ?birthDate WHERE { wd:Q42 wdt:P569 ?birthDate. SERVICE wikibase:label { bd:serviceParam wikibase:language 'en'. } }"
+}
+```
+
+#### Find Countries by Population
+
+```
+What are the 10 most populous countries in the world?
+```
+
+#### Historical Events
+
+```
+What major events happened in 1969?
+```
+
+The tool automatically adds all necessary Wikidata prefixes, so you can focus on writing the query logic.
 
 ### Basic SELECT Query
 
@@ -114,6 +163,17 @@ Request specific output formats:
 ```
 
 ## Tool Parameters
+
+### `wikidata_query`
+
+| Parameter      | Type   | Required | Description                                              |
+| -------------- | ------ | -------- | -------------------------------------------------------- |
+| `query`        | string | Yes      | SPARQL query for Wikidata (prefixes added automatically) |
+| `outputFormat` | string | No       | Output format: json, csv, tsv, xml (default: json)       |
+| `httpTimeout`  | number | No       | HTTP timeout in milliseconds (default: 30000)            |
+| `logLevel`     | string | No       | Log level: error, warn, info, or debug                   |
+
+**Note:** The tool automatically adds common Wikidata prefixes (wd:, wdt:, p:, ps:, pq:, wikibase:, bd:, rdfs:) if they're not already in your query.
 
 ### `sparql_query`
 
