@@ -1,9 +1,10 @@
 import type { Plugin } from "@opencode-ai/plugin";
+import { sparqlQuery } from "./sparql-query.js";
 
 /**
  * RDF Toolkit Plugin for OpenCode
  *
- * Minimal working plugin that we'll extend feature by feature.
+ * Provides tools for working with RDF knowledge graphs, SPARQL queries, and Solid pods.
  */
 export const RDFToolkitPlugin: Plugin = async (ctx) => {
   const { client } = ctx;
@@ -18,7 +19,9 @@ export const RDFToolkitPlugin: Plugin = async (ctx) => {
   });
 
   return {
-    // Minimal hook - we'll add more features step by step
+    tool: {
+      sparql_query: sparqlQuery,
+    },
   };
 };
 
