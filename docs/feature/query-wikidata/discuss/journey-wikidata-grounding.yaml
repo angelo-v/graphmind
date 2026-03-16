@@ -1,0 +1,221 @@
+journey:
+  id: wikidata-grounding
+  name: Wikidata Factual Grounding
+  version: "1.0"
+  feature: query-wikidata
+  opportunity: OPP-2
+
+  trigger:
+    description: AI encounters a factual question requiring grounded data
+    modes:
+      - proactive: AI decides training data is insufficient
+      - explicit: User asks a factual question
+
+  persona:
+    name: Angelo Veltens
+    role: Developer using OpenCode with Hippocampus plugin
+    context: Writing code, needs factual information grounded in real data
+    motivation: Get accurate answers instead of hallucinated facts
+
+  job_story: >
+    When I ask my AI assistant about real-world facts or project-specific
+    knowledge, I want to have it query structured knowledge sources instead
+    of relying on training data, so that I get accurate, grounded answers
+    instead of hallucinations.
+
+  emotional_arc:
+    start: curious
+    middle: focused-waiting
+    end: confident-trusting
+
+  steps:
+    - id: factual-need
+      name: Factual Need Arises
+      actor: user-or-ai
+      emotion: curious
+      description: >
+        User asks a factual question or AI encounters a claim
+        it should verify against structured data.
+      inputs: []
+      outputs:
+        - factual-question
+
+    - id: query-decision
+      name: AI Decides to Query Wikidata
+      actor: ai-agent
+      emotion: purposeful
+      description: >
+        AI determines that Wikidata contains relevant structured data
+        to answer the question accurately.
+      inputs:
+        - factual-question
+      outputs:
+        - decision-to-query
+
+    - id: sparql-construction
+      name: SPARQL Query Construction
+      actor: ai-agent
+      emotion: focused
+      description: >
+        AI constructs a SPARQL query using Wikidata entity IDs
+        (wd:QXXX) and property IDs (wdt:PXXX).
+      inputs:
+        - decision-to-query
+      outputs:
+        - sparql-query-string
+
+    - id: tool-execution
+      name: Query Execution Pipeline
+      actor: system
+      emotion: waiting
+      description: >
+        wikidata_query enriches query with prefixes and delegates
+        to sparql_query, which shells out to Comunica CLI.
+      inputs:
+        - sparql-query-string
+      outputs:
+        - query-results
+      sub_steps:
+        - id: prefix-injection
+          name: Prefix Injection
+          description: >
+            wikidata_query detects whether PREFIX declarations exist.
+            If absent, injects standard Wikidata prefixes.
+          detection_regex: "/PREFIX\\s+\\w+:/i"
+          prefixes:
+            - "wd: <http://www.wikidata.org/entity/>"
+            - "wdt: <http://www.wikidata.org/prop/direct/>"
+            - "wikibase: <http://wikiba.se/ontology#>"
+            - "p: <http://www.wikidata.org/prop/>"
+            - "ps: <http://www.wikidata.org/prop/statement/>"
+            - "pq: <http://www.wikidata.org/prop/qualifier/>"
+            - "rdfs: <http://www.w3.org/2000/01/rdf-schema#>"
+            - "bd: <http://www.bigdata.com/rdf#>"
+
+        - id: endpoint-binding
+          name: Endpoint Binding
+          description: >
+            Sets Wikidata SPARQL endpoint as source.
+          endpoint: "https://query.wikidata.org/sparql"
+          default_timeout_ms: 30000
+
+        - id: cli-execution
+          name: Comunica CLI Execution
+          description: >
+            Writes query to temp file, executes comunica-sparql CLI,
+            reads stdout, cleans up temp file.
+          temp_file_pattern: "comunica-query-{timestamp}.sparql"
+          temp_location: os-tmpdir
+          cli_binary: "node_modules/.bin/comunica-sparql"
+          max_buffer_bytes: 10485760
+          cleanup: always
+
+    - id: result-return
+      name: Results Return
+      actor: system
+      emotion: relieved
+      description: >
+        Structured JSON data returns from the SPARQL endpoint
+        via Comunica CLI stdout.
+      inputs:
+        - query-results
+      outputs:
+        - structured-data
+
+    - id: presentation
+      name: Grounded Answer Presentation
+      actor: ai-agent
+      emotion: confident-trusting
+      description: >
+        AI interprets the structured results and presents a
+        factually grounded answer to the user.
+      inputs:
+        - structured-data
+      outputs:
+        - grounded-answer
+
+  error_paths:
+    - id: timeout
+      trigger_step: tool-execution
+      condition: Query exceeds timeout threshold
+      guidance: Simplify query or increase httpTimeout parameter
+      recovery: AI adjusts query and retries
+
+    - id: syntax-error
+      trigger_step: tool-execution
+      condition: Invalid SPARQL syntax
+      guidance: >
+        Common issues: missing dots, incorrect prefixes,
+        unmatched braces. Link to query.wikidata.org for testing.
+      recovery: AI fixes syntax and retries
+
+    - id: cli-not-found
+      trigger_step: tool-execution
+      condition: comunica-sparql binary missing (corrupted install)
+      guidance: Generic SPARQL query failed error
+      recovery: AI reports tool unavailable, suggests reinstalling plugin
+
+    - id: network-failure
+      trigger_step: tool-execution
+      condition: Cannot reach Wikidata endpoint
+      guidance: Link to wikidata.org for manual testing
+      recovery: AI reports temporary unavailability
+
+    - id: empty-results
+      trigger_step: result-return
+      condition: Query returns no matching data
+      guidance: "Query executed successfully, no output"
+      recovery: AI informs user no data found
+
+  integration_points:
+    - id: ip-1
+      source: ai-agent
+      target: wikidata_query
+      data: SPARQL string + options (outputFormat, httpTimeout, logLevel)
+
+    - id: ip-2
+      source: wikidata_query
+      target: sparql_query
+      data: Enriched query + Wikidata endpoint + merged options
+
+    - id: ip-3
+      source: sparql_query
+      target: filesystem
+      data: Temp query file (write + cleanup)
+
+    - id: ip-4
+      source: sparql_query
+      target: comunica-cli
+      data: Shell command with sources, query file, options
+
+    - id: ip-5
+      source: comunica-cli
+      target: wikidata-endpoint
+      data: HTTP SPARQL request/response
+
+  shared_artifacts:
+    - id: sparql-query-string
+      type: string
+      source: ai-agent
+      consumers: [wikidata_query, sparql_query]
+
+    - id: wikidata-prefixes
+      type: string-block
+      source: wikidata_query
+      consumers: [sparql_query]
+
+    - id: temp-query-file
+      type: file
+      source: sparql_query
+      consumers: [comunica-cli]
+      lifecycle: created-before-exec-deleted-after
+
+    - id: cli-command
+      type: string
+      source: sparql_query
+      consumers: [child_process.exec]
+
+    - id: query-results
+      type: string
+      source: comunica-cli-stdout
+      consumers: [ai-agent]
