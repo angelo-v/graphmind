@@ -1,7 +1,7 @@
 {
-  "name": "opencode-rdf-toolkit",
+  "name": "hippocampus",
   "version": "0.1.0",
-  "description": "Allow opencode to work with RDF knowledge graphs",
+  "description": "Knowledge graphs as a long-term memory for your AI assistants",
   "keywords": [
     "opencode",
     "opencode-plugin",
@@ -13,7 +13,7 @@
   "license": "MIT",
   "author": {
     "name": "Angelo Veltens",
-    "email": "inbox+opencode-rdf-toolkit@veltens.org",
+    "email": "inbox+hippocampus@veltens.org",
     "url": "https://angelo.veltens.org/profile/card#me"
   },
   "type": "module",
@@ -54,12 +54,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/angelo-v/opencode-rdf-toolkit.git"
+    "url": "https://github.com/angelo-v/hippocampus.git"
   },
   "bugs": {
-    "url": "https://github.com/angelo-v/opencode-rdf-toolkit/issues"
+    "url": "https://github.com/angelo-v/hippocampus/issues"
   },
-  "homepage": "https://github.com/angelo-v/opencode-rdf-toolkit#readme",
+  "homepage": "https://github.com/angelo-v/hippocampus#readme",
   "dependencies": {
     "@comunica/query-sparql": "^5.1.3"
   }

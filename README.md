@@ -1,8 +1,6 @@
-# opencode-rdf-toolkit
+# hippocampus
 
-An OpenCode plugin for working with RDF knowledge graphs, SPARQL queries, and Solid pods.
-
-This plugin provides tools for querying RDF data sources using [Comunica](https://comunica.dev/), a highly modular SPARQL query engine that supports multiple data sources and formats.
+Knowledge graphs as a long-term memory for your AI assistants
 
 ## Installation
 
@@ -13,7 +11,7 @@ Add the plugin to your OpenCode configuration:
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugin": ["opencode-rdf-toolkit"]
+  "plugin": ["hippocampus"]
 }
 ```
 
