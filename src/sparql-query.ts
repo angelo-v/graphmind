@@ -1,13 +1,48 @@
 import { tool } from "@opencode-ai/plugin";
-import { exec } from "node:child_process";
+import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { writeFile, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-const execAsync = promisify(exec);
+// Effect boundary: IO dependencies exposed for test interception.
+// Production code uses these; tests override them to inject mocks.
+export const _io = {
+  execFileAsync: promisify(execFile),
+  writeFile,
+  unlink,
+};
+
+interface ComunicaOptions {
+  sources: string[];
+  queryFile: string;
+  outputFormat?: string;
+  baseIRI?: string;
+  lenient?: boolean;
+  httpTimeout?: number;
+  logLevel?: string;
+}
+
+export function buildComunicaArgs(options: ComunicaOptions): string[] {
+  const { sources, queryFile, outputFormat, baseIRI, lenient, httpTimeout, logLevel } = options;
+
+  return [
+    ...sources,
+    "-f", queryFile,
+    ...(outputFormat ? ["-t", outputFormat] : []),
+    ...(baseIRI ? ["-b", baseIRI] : []),
+    ...(lenient ? ["--lenient"] : []),
+    ...(httpTimeout ? ["--httpTimeout", httpTimeout.toString()] : []),
+    ...(logLevel ? ["-l", logLevel] : []),
+  ];
+}
+
+export function stderrContainsError(stderr: string): boolean {
+  return stderr.toLowerCase().includes("error");
+}
 
 export const sparqlQuery = tool({
+  // Stryker disable all: tool schema descriptions and enum values are documentation, not logic
   description:
     "Execute SPARQL queries over RDF data sources using Comunica CLI. " +
     "Supports SELECT, CONSTRUCT, DESCRIBE, and ASK queries. " +
@@ -61,6 +96,7 @@ export const sparqlQuery = tool({
       .optional()
       .describe("Log level for Comunica (default: warn)"),
   },
+  // Stryker restore all
   async execute(args, context) {
     const {
       query,
@@ -75,10 +111,9 @@ export const sparqlQuery = tool({
     try {
       // Write query to a temporary file
       const queryFile = join(tmpdir(), `comunica-query-${Date.now()}.sparql`);
-      await writeFile(queryFile, query, "utf-8");
+      await _io.writeFile(queryFile, query, "utf-8");
 
       try {
-        // Build the Comunica CLI command
         const comunicaPath = join(
           context.directory,
           "node_modules",
@@ -86,48 +121,17 @@ export const sparqlQuery = tool({
           "comunica-sparql"
         );
 
-        const cmdParts = [comunicaPath];
+        const execArgs = buildComunicaArgs({
+          sources, queryFile, outputFormat, baseIRI, lenient, httpTimeout, logLevel,
+        });
 
-        // Add sources
-        cmdParts.push(...sources.map((s) => `"${s}"`));
-
-        // Add query file
-        cmdParts.push("-f", `"${queryFile}"`);
-
-        // Add optional parameters
-        if (outputFormat) {
-          cmdParts.push("-t", `"${outputFormat}"`);
-        }
-
-        if (baseIRI) {
-          cmdParts.push("-b", `"${baseIRI}"`);
-        }
-
-        if (lenient) {
-          cmdParts.push("--lenient");
-        }
-
-        if (httpTimeout) {
-          cmdParts.push("--httpTimeout", httpTimeout.toString());
-        }
-
-        if (logLevel) {
-          cmdParts.push("-l", logLevel);
-        }
-
-        const command = cmdParts.join(" ");
-
-        // Execute the command
-        const { stdout, stderr } = await execAsync(command, {
-          maxBuffer: 10 * 1024 * 1024, // 10MB buffer for large results
+        const { stdout, stderr } = await _io.execFileAsync(comunicaPath, execArgs, {
+          maxBuffer: 10 * 1024 * 1024,
           cwd: context.directory,
         });
 
-        if (stderr && !lenient) {
-          // Check if stderr contains actual errors or just warnings
-          if (stderr.toLowerCase().includes("error")) {
-            throw new Error(`Comunica error: ${stderr}`);
-          }
+        if (stderr && !lenient && stderrContainsError(stderr)) {
+          throw new Error(`Comunica error: ${stderr}`);
         }
 
         return (
@@ -136,7 +140,7 @@ export const sparqlQuery = tool({
         );
       } finally {
         // Clean up temporary query file
-        await unlink(queryFile).catch(() => {
+        await _io.unlink(queryFile).catch(() => {
           // Ignore cleanup errors
         });
       }

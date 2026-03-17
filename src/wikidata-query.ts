@@ -3,7 +3,25 @@ import { sparqlQuery } from "./sparql-query.js";
 
 const WIKIDATA_ENDPOINT = "https://query.wikidata.org/sparql";
 
+const WIKIDATA_PREFIXES = [
+  "PREFIX wd: <http://www.wikidata.org/entity/>",
+  "PREFIX wdt: <http://www.wikidata.org/prop/direct/>",
+  "PREFIX wikibase: <http://wikiba.se/ontology#>",
+  "PREFIX p: <http://www.wikidata.org/prop/>",
+  "PREFIX ps: <http://www.wikidata.org/prop/statement/>",
+  "PREFIX pq: <http://www.wikidata.org/prop/qualifier/>",
+  "PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>",
+  "PREFIX bd: <http://www.bigdata.com/rdf#>",
+].join("\n");
+
+export function ensureWikidataPrefixes(query: string): string {
+  const trimmedQuery = query.trim();
+  if (/PREFIX\s+\w+:/i.test(trimmedQuery)) return trimmedQuery;
+  return `${WIKIDATA_PREFIXES}\n\n${trimmedQuery}`;
+}
+
 export const wikidataQuery = tool({
+  // Stryker disable all: tool schema descriptions and enum values are documentation, not logic
   description:
     "Query Wikidata knowledge base for factual information about the world using SPARQL. " +
     "Wikidata contains structured data about people, places, events, concepts, and more. " +
@@ -46,32 +64,14 @@ export const wikidataQuery = tool({
       .optional()
       .describe("Log level for the query execution (default: warn)"),
   },
+  // Stryker restore all
   async execute(args, context) {
     const { query, outputFormat, httpTimeout, logLevel } = args;
 
     // Add helpful context to errors
     try {
       // Add common Wikidata prefixes if not present
-      let enrichedQuery = query.trim();
-
-      // Check if query already has PREFIX declarations
-      const hasPrefixes = /PREFIX\s+\w+:/i.test(enrichedQuery);
-
-      if (!hasPrefixes) {
-        // Add standard Wikidata prefixes
-        const wikidataPrefixes = `
-PREFIX wd: <http://www.wikidata.org/entity/>
-PREFIX wdt: <http://www.wikidata.org/prop/direct/>
-PREFIX wikibase: <http://wikiba.se/ontology#>
-PREFIX p: <http://www.wikidata.org/prop/>
-PREFIX ps: <http://www.wikidata.org/prop/statement/>
-PREFIX pq: <http://www.wikidata.org/prop/qualifier/>
-PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-PREFIX bd: <http://www.bigdata.com/rdf#>
-
-`.trim();
-        enrichedQuery = `${wikidataPrefixes}\n\n${enrichedQuery}`;
-      }
+      const enrichedQuery = ensureWikidataPrefixes(query);
 
       // Call the generic SPARQL query tool with Wikidata endpoint
       const result = await sparqlQuery.execute(
@@ -94,20 +94,26 @@ PREFIX bd: <http://www.bigdata.com/rdf#>
       let helpfulMessage = `Wikidata query failed: ${errorMessage}\n\n`;
 
       if (errorMessage.includes("timeout")) {
+        // Stryker disable all: error guidance text content is documentation
         helpfulMessage +=
           "Tip: Try simplifying your query or increasing the httpTimeout parameter. " +
           "Wikidata queries can be slow for complex queries.";
+        // Stryker restore all
       } else if (errorMessage.includes("syntax")) {
+        // Stryker disable all: error guidance text content is documentation
         helpfulMessage +=
           "Tip: Check your SPARQL syntax. Common issues include:\n" +
           "- Missing dots (.) at the end of triple patterns\n" +
           "- Incorrect use of Wikidata prefixes (wd:, wdt:, p:, ps:, pq:)\n" +
           "- Unmatched braces or parentheses\n" +
           "Visit https://query.wikidata.org to test your query interactively.";
+        // Stryker restore all
       } else {
+        // Stryker disable all: error guidance text content is documentation
         helpfulMessage +=
           "Tip: Visit https://query.wikidata.org to test your query. " +
           "You can also search https://www.wikidata.org for entity and property IDs.";
+        // Stryker restore all
       }
 
       throw new Error(helpfulMessage, { cause: error });

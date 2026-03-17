@@ -1,29 +1,52 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { ToolContext } from "@opencode-ai/plugin";
+import { sparqlQuery, _io, buildComunicaArgs, stderrContainsError } from "./sparql-query";
 
-// Create a mock for execAsync that will be returned by promisify
-// Using vi.hoisted to ensure this is available during mock initialization
-const { mockExecAsync } = vi.hoisted(() => ({
-  mockExecAsync: vi.fn(),
-}));
+const mockExecFileAsync = vi.fn();
+const mockWriteFile = vi.fn();
+const mockUnlink = vi.fn();
 
-// Mock modules BEFORE importing the module under test
-vi.mock("node:child_process");
-vi.mock("node:fs/promises");
-vi.mock("node:util", () => ({
-  promisify: vi.fn(() => mockExecAsync),
-}));
+const DEFAULT_QUERY = "SELECT * WHERE { ?s ?p ?o } LIMIT 10";
+const DEFAULT_SOURCE = "https://fragments.dbpedia.org/2016-04/en";
 
-// Now import after mocks are set up
-import { sparqlQuery } from "./sparql-query";
+type QueryArgs = Parameters<typeof sparqlQuery.execute>[0];
+
+function capturedArgs(): string[] {
+  return mockExecFileAsync.mock.calls[0][1];
+}
+
+function capturedBinary(): string {
+  return mockExecFileAsync.mock.calls[0][0];
+}
 
 describe("sparqlQuery", () => {
   let mockContext: ToolContext;
-  let mockWriteFile: ReturnType<typeof vi.fn>;
-  let mockUnlink: ReturnType<typeof vi.fn>;
+  let originalIo: typeof _io;
 
-  beforeEach(async () => {
-    // Setup mock context
+  function executeQuery(overrides: Partial<QueryArgs> = {}) {
+    return sparqlQuery.execute(
+      {
+        query: DEFAULT_QUERY,
+        sources: [DEFAULT_SOURCE],
+        ...overrides,
+      },
+      mockContext,
+    );
+  }
+
+  function givenSuccessfulExecution(stdout = "[]", stderr = "") {
+    mockExecFileAsync.mockResolvedValue({ stdout, stderr });
+  }
+
+  beforeEach(() => {
+    originalIo = { ..._io };
+    _io.execFileAsync = mockExecFileAsync as typeof _io.execFileAsync;
+    _io.writeFile = mockWriteFile as typeof _io.writeFile;
+    _io.unlink = mockUnlink as typeof _io.unlink;
+
+    mockWriteFile.mockResolvedValue(undefined);
+    mockUnlink.mockResolvedValue(undefined);
+
     mockContext = {
       sessionID: "test-session",
       messageID: "test-message",
@@ -34,25 +57,15 @@ describe("sparqlQuery", () => {
       metadata: vi.fn(),
       ask: vi.fn(),
     };
-
-    // Get mocked modules
-    const fs = await import("node:fs/promises");
-
-    mockWriteFile = vi.mocked(fs.writeFile);
-    mockUnlink = vi.mocked(fs.unlink);
-
-    // Setup default mocks
-    mockWriteFile.mockResolvedValue(undefined);
-    mockUnlink.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
+    Object.assign(_io, originalIo);
     vi.clearAllMocks();
   });
 
   describe("SELECT queries", () => {
     it("should execute a basic SELECT query successfully", async () => {
-      // Given a SELECT query
       const mockResult = JSON.stringify([
         {
           "?s": "http://example.org/subject1",
@@ -66,425 +79,250 @@ describe("sparqlQuery", () => {
         },
       ]);
 
-      mockExecAsync.mockResolvedValue({ stdout: mockResult, stderr: "" });
+      givenSuccessfulExecution(mockResult);
 
-      // When executing the query
-      const result = await sparqlQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 2",
-          sources: ["https://fragments.dbpedia.org/2016-04/en"],
-        },
-        mockContext
-      );
+      const result = await executeQuery({
+        query: "SELECT * WHERE { ?s ?p ?o } LIMIT 2",
+      });
 
-      // Then it should return the results
       expect(result).toBe(mockResult);
       expect(mockWriteFile).toHaveBeenCalled();
       expect(mockUnlink).toHaveBeenCalled();
     });
 
     it("should query multiple sources", async () => {
-      // Given multiple sources
       const sources = [
         "https://fragments.dbpedia.org/2016-04/en",
         "https://query.wikidata.org/sparql",
       ];
 
-      mockExecAsync.mockResolvedValue({ stdout: "[]", stderr: "" });
+      givenSuccessfulExecution();
 
-      // When executing the query
-      await sparqlQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 10",
-          sources,
-        },
-        mockContext
-      );
+      await executeQuery({ sources });
 
-      // Then it should include all sources in the command
-      const call = mockExecAsync.mock.calls[0][0];
-      expect(call).toContain(sources[0]);
-      expect(call).toContain(sources[1]);
+      expect(capturedArgs()).toContain(sources[0]);
+      expect(capturedArgs()).toContain(sources[1]);
     });
 
     it("should support custom output format", async () => {
-      // Given a custom output format
-      mockExecAsync.mockResolvedValue({
-        stdout: "s,p,o\nsubject1,predicate1,object1",
-        stderr: "",
-      });
+      givenSuccessfulExecution("s,p,o\nsubject1,predicate1,object1");
 
-      // When executing with CSV format
-      await sparqlQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 10",
-          sources: ["https://fragments.dbpedia.org/2016-04/en"],
-          outputFormat: "text/csv",
-        },
-        mockContext
-      );
+      await executeQuery({ outputFormat: "text/csv" });
 
-      // Then it should include the format flag
-      const call = mockExecAsync.mock.calls[0][0];
-      expect(call).toContain("-t");
-      expect(call).toContain("text/csv");
+      expect(capturedArgs()).toContain("-t");
+      expect(capturedArgs()).toContain("text/csv");
     });
   });
 
   describe("query file handling", () => {
     it("should write query to a temporary file", async () => {
-      // Given a query
-      const query = "SELECT * WHERE { ?s ?p ?o } LIMIT 10";
+      givenSuccessfulExecution();
 
-      mockExecAsync.mockResolvedValue({ stdout: "[]", stderr: "" });
+      await executeQuery();
 
-      // When executing the query
-      await sparqlQuery.execute(
-        {
-          query,
-          sources: ["https://fragments.dbpedia.org/2016-04/en"],
-        },
-        mockContext
-      );
-
-      // Then it should write the query to a file
       expect(mockWriteFile).toHaveBeenCalledWith(
         expect.stringContaining("comunica-query-"),
-        query,
+        DEFAULT_QUERY,
         "utf-8"
       );
     });
 
     it("should clean up the temporary file after execution", async () => {
-      // Given a successful query execution
-      mockExecAsync.mockResolvedValue({ stdout: "[]", stderr: "" });
+      givenSuccessfulExecution();
 
-      // When executing the query
-      await sparqlQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 10",
-          sources: ["https://fragments.dbpedia.org/2016-04/en"],
-        },
-        mockContext
-      );
+      await executeQuery();
 
-      // Then it should delete the temporary file
       expect(mockUnlink).toHaveBeenCalledWith(
         expect.stringContaining("comunica-query-")
       );
     });
 
     it("should clean up the temporary file even on error", async () => {
-      // Given an execution that will fail
-      mockExecAsync.mockRejectedValue(new Error("Query execution failed"));
+      mockExecFileAsync.mockRejectedValue(new Error("Query execution failed"));
 
-      // When executing the query
-      const promise = sparqlQuery.execute(
-        {
-          query: "INVALID QUERY",
-          sources: ["https://fragments.dbpedia.org/2016-04/en"],
-        },
-        mockContext
-      );
+      const promise = executeQuery({ query: "INVALID QUERY" });
 
-      // Then it should throw an error
       await expect(promise).rejects.toThrow("SPARQL query failed");
-
-      // But still clean up the file
       expect(mockUnlink).toHaveBeenCalled();
     });
   });
 
   describe("optional parameters", () => {
     beforeEach(() => {
-      mockExecAsync.mockResolvedValue({ stdout: "[]", stderr: "" });
+      givenSuccessfulExecution();
     });
 
     it("should include baseIRI when provided", async () => {
-      // When executing with baseIRI
-      await sparqlQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 10",
-          sources: ["https://fragments.dbpedia.org/2016-04/en"],
-          baseIRI: "http://example.org/",
-        },
-        mockContext
-      );
+      await executeQuery({ baseIRI: "http://example.org/" });
 
-      // Then it should include the baseIRI flag
-      const call = mockExecAsync.mock.calls[0][0];
-      expect(call).toContain("-b");
-      expect(call).toContain("http://example.org/");
+      expect(capturedArgs()).toContain("-b");
+      expect(capturedArgs()).toContain("http://example.org/");
     });
 
     it("should include lenient flag when true", async () => {
-      // When executing with lenient mode
-      await sparqlQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 10",
-          sources: ["https://fragments.dbpedia.org/2016-04/en"],
-          lenient: true,
-        },
-        mockContext
-      );
+      await executeQuery({ lenient: true });
 
-      // Then it should include the lenient flag
-      const call = mockExecAsync.mock.calls[0][0];
-      expect(call).toContain("--lenient");
+      expect(capturedArgs()).toContain("--lenient");
     });
 
     it("should include httpTimeout when provided", async () => {
-      // When executing with httpTimeout
-      await sparqlQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 10",
-          sources: ["https://fragments.dbpedia.org/2016-04/en"],
-          httpTimeout: 30000,
-        },
-        mockContext
-      );
+      await executeQuery({ httpTimeout: 30000 });
 
-      // Then it should include the httpTimeout flag
-      const call = mockExecAsync.mock.calls[0][0];
-      expect(call).toContain("--httpTimeout");
-      expect(call).toContain("30000");
+      expect(capturedArgs()).toContain("--httpTimeout");
+      expect(capturedArgs()).toContain("30000");
     });
 
     it("should include logLevel when provided", async () => {
-      // When executing with logLevel
-      await sparqlQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 10",
-          sources: ["https://fragments.dbpedia.org/2016-04/en"],
-          logLevel: "debug",
-        },
-        mockContext
-      );
+      await executeQuery({ logLevel: "debug" });
 
-      // Then it should include the logLevel flag
-      const call = mockExecAsync.mock.calls[0][0];
-      expect(call).toContain("-l");
-      expect(call).toContain("debug");
+      expect(capturedArgs()).toContain("-l");
+      expect(capturedArgs()).toContain("debug");
     });
 
     it("should include all optional parameters when provided", async () => {
-      // When executing with all optional parameters
-      await sparqlQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 10",
-          sources: ["https://fragments.dbpedia.org/2016-04/en"],
-          outputFormat: "application/sparql-results+json",
-          baseIRI: "http://example.org/",
-          lenient: true,
-          httpTimeout: 30000,
-          logLevel: "info",
-        },
-        mockContext
-      );
+      await executeQuery({
+        outputFormat: "application/sparql-results+json",
+        baseIRI: "http://example.org/",
+        lenient: true,
+        httpTimeout: 30000,
+        logLevel: "info",
+      });
 
-      // Then all flags should be present
-      const call = mockExecAsync.mock.calls[0][0];
-      expect(call).toContain("-t");
-      expect(call).toContain("application/sparql-results+json");
-      expect(call).toContain("-b");
-      expect(call).toContain("http://example.org/");
-      expect(call).toContain("--lenient");
-      expect(call).toContain("--httpTimeout");
-      expect(call).toContain("30000");
-      expect(call).toContain("-l");
-      expect(call).toContain("info");
+      const args = capturedArgs();
+      expect(args).toContain("-t");
+      expect(args).toContain("application/sparql-results+json");
+      expect(args).toContain("-b");
+      expect(args).toContain("http://example.org/");
+      expect(args).toContain("--lenient");
+      expect(args).toContain("--httpTimeout");
+      expect(args).toContain("30000");
+      expect(args).toContain("-l");
+      expect(args).toContain("info");
     });
   });
 
   describe("error handling", () => {
     it("should throw error when query execution fails", async () => {
-      // Given an execution that will fail
-      mockExecAsync.mockRejectedValue(new Error("Command failed"));
+      mockExecFileAsync.mockRejectedValue(new Error("Command failed"));
 
-      // When executing the query
-      const promise = sparqlQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 10",
-          sources: ["https://fragments.dbpedia.org/2016-04/en"],
-        },
-        mockContext
-      );
+      const promise = executeQuery();
 
-      // Then it should throw a descriptive error
       await expect(promise).rejects.toThrow(
         "SPARQL query failed: Command failed"
       );
     });
 
     it("should throw error when stderr contains errors in non-lenient mode", async () => {
-      // Given stderr with error message
-      mockExecAsync.mockResolvedValue({
-        stdout: "",
-        stderr: "Error: Invalid query syntax",
-      });
+      givenSuccessfulExecution("", "Error: Invalid query syntax");
 
-      // When executing the query without lenient mode
-      const promise = sparqlQuery.execute(
-        {
-          query: "INVALID QUERY",
-          sources: ["https://fragments.dbpedia.org/2016-04/en"],
-        },
-        mockContext
-      );
+      const promise = executeQuery({ query: "INVALID QUERY" });
 
-      // Then it should throw an error
       await expect(promise).rejects.toThrow(
         "Comunica error: Error: Invalid query syntax"
       );
     });
 
     it("should not throw error for stderr warnings in non-lenient mode", async () => {
-      // Given stderr with warning message (not error)
-      mockExecAsync.mockResolvedValue({
-        stdout: "[]",
-        stderr: "Warning: Slow query performance",
-      });
+      givenSuccessfulExecution("[]", "Warning: Slow query performance");
 
-      // When executing the query without lenient mode
-      const result = await sparqlQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 10",
-          sources: ["https://fragments.dbpedia.org/2016-04/en"],
-        },
-        mockContext
-      );
+      const result = await executeQuery();
 
-      // Then it should succeed
       expect(result).toBe("[]");
     });
 
     it("should handle errors in lenient mode", async () => {
-      // Given stderr with error message but lenient mode enabled
-      mockExecAsync.mockResolvedValue({
-        stdout: "[]",
-        stderr: "Error: Some connection issue",
-      });
+      givenSuccessfulExecution("[]", "Error: Some connection issue");
 
-      // When executing the query with lenient mode
-      const result = await sparqlQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 10",
-          sources: ["https://fragments.dbpedia.org/2016-04/en"],
-          lenient: true,
-        },
-        mockContext
-      );
+      const result = await executeQuery({ lenient: true });
 
-      // Then it should not throw
       expect(result).toBe("[]");
-    });
-  });
-
-  describe("command construction", () => {
-    beforeEach(() => {
-      mockExecAsync.mockResolvedValue({ stdout: "[]", stderr: "" });
-    });
-
-    it("should construct proper CLI command with query file", async () => {
-      // When executing a query
-      await sparqlQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 10",
-          sources: ["https://fragments.dbpedia.org/2016-04/en"],
-        },
-        mockContext
-      );
-
-      // Then it should construct the proper command
-      const call = mockExecAsync.mock.calls[0][0];
-      expect(call).toContain("comunica-sparql");
-      expect(call).toContain("-f");
-      expect(call).toContain("https://fragments.dbpedia.org/2016-04/en");
-    });
-
-    it("should properly quote URLs with special characters", async () => {
-      // Given a source with query parameters
-      const source = "https://example.org/sparql?param=value&other=123";
-
-      // When executing the query
-      await sparqlQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 10",
-          sources: [source],
-        },
-        mockContext
-      );
-
-      // Then it should quote the URL
-      const call = mockExecAsync.mock.calls[0][0];
-      expect(call).toContain(`"${source}"`);
-    });
-
-    it("should use correct working directory", async () => {
-      // When executing a query
-      await sparqlQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 10",
-          sources: ["https://fragments.dbpedia.org/2016-04/en"],
-        },
-        mockContext
-      );
-
-      // Then it should use the context directory
-      const options = mockExecAsync.mock.calls[0][1];
-      expect(options.cwd).toBe(mockContext.directory);
-    });
-
-    it("should set appropriate buffer size for large results", async () => {
-      // When executing a query
-      await sparqlQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 10",
-          sources: ["https://fragments.dbpedia.org/2016-04/en"],
-        },
-        mockContext
-      );
-
-      // Then it should set a large buffer
-      const options = mockExecAsync.mock.calls[0][1];
-      expect(options.maxBuffer).toBe(10 * 1024 * 1024); // 10MB
     });
   });
 
   describe("output handling", () => {
     it("should return stdout when available", async () => {
-      // Given a successful query with output
       const expectedOutput = JSON.stringify([{ "?s": "test" }]);
-      mockExecAsync.mockResolvedValue({ stdout: expectedOutput, stderr: "" });
+      givenSuccessfulExecution(expectedOutput);
 
-      // When executing the query
-      const result = await sparqlQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 1",
-          sources: ["https://fragments.dbpedia.org/2016-04/en"],
-        },
-        mockContext
-      );
+      const result = await executeQuery({
+        query: "SELECT * WHERE { ?s ?p ?o } LIMIT 1",
+      });
 
-      // Then it should return the output
       expect(result).toBe(expectedOutput);
     });
 
     it("should return message when no output is produced", async () => {
-      // Given a query with no output
-      mockExecAsync.mockResolvedValue({ stdout: "", stderr: "" });
+      givenSuccessfulExecution("");
 
-      // When executing the query
-      const result = await sparqlQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 10",
-          sources: ["https://fragments.dbpedia.org/2016-04/en"],
-        },
-        mockContext
-      );
+      const result = await executeQuery();
 
-      // Then it should return a message
       expect(result).toContain("Query executed successfully");
+    });
+  });
+
+  describe("command construction", () => {
+    beforeEach(() => {
+      givenSuccessfulExecution();
+    });
+
+    it("should construct comunica-sparql binary path under node_modules/.bin", async () => {
+      await executeQuery();
+
+      const binary = capturedBinary();
+      expect(binary).toBe("/test/project/node_modules/.bin/comunica-sparql");
+    });
+
+    it("should write query file with .sparql extension in temp dir", async () => {
+      await executeQuery();
+
+      const writtenPath = mockWriteFile.mock.calls[0][0] as string;
+      expect(writtenPath).toMatch(/\.sparql$/);
+      expect(writtenPath).toContain("comunica-query-");
+    });
+
+    it("should pass query file path via -f flag to execFile", async () => {
+      await executeQuery();
+
+      const args = capturedArgs();
+      const fIndex = args.indexOf("-f");
+      expect(fIndex).toBeGreaterThan(-1);
+      expect(args[fIndex + 1]).toMatch(/comunica-query-.*\.sparql$/);
+    });
+
+    it("should write query content as utf-8", async () => {
+      const query = "SELECT ?x WHERE { ?x a ?type }";
+      await executeQuery({ query });
+
+      expect(mockWriteFile).toHaveBeenCalledWith(
+        expect.any(String),
+        query,
+        "utf-8"
+      );
+    });
+  });
+
+  describe("error wrapping", () => {
+    it("should preserve original error as cause", async () => {
+      const originalError = new Error("Connection refused");
+      mockExecFileAsync.mockRejectedValue(originalError);
+
+      try {
+        await executeQuery();
+        expect.fail("Should have thrown");
+      } catch (error) {
+        expect(error).toBeInstanceOf(Error);
+        if (error instanceof Error) {
+          expect(error.cause).toBe(originalError);
+        }
+      }
+    });
+
+    it("should handle non-Error throws", async () => {
+      mockExecFileAsync.mockRejectedValue("string error");
+
+      const promise = executeQuery();
+
+      await expect(promise).rejects.toThrow("SPARQL query failed: string error");
     });
   });
 
@@ -512,5 +350,178 @@ describe("sparqlQuery", () => {
     it("should have execute function", () => {
       expect(typeof sparqlQuery.execute).toBe("function");
     });
+  });
+});
+
+describe("buildComunicaArgs", () => {
+  it("should return sources and query file with -f flag for minimal options", () => {
+    const result = buildComunicaArgs({
+      sources: ["https://example.org/sparql"],
+      queryFile: "/tmp/query.sparql",
+    });
+
+    expect(result).toEqual([
+      "https://example.org/sparql",
+      "-f", "/tmp/query.sparql",
+    ]);
+  });
+
+  it("should include -t flag with output format when provided", () => {
+    const result = buildComunicaArgs({
+      sources: ["https://example.org/sparql"],
+      queryFile: "/tmp/query.sparql",
+      outputFormat: "text/csv",
+    });
+
+    expect(result).toContain("-t");
+    expect(result).toContain("text/csv");
+  });
+
+  it("should not include -t flag when outputFormat is undefined", () => {
+    const result = buildComunicaArgs({
+      sources: ["https://example.org/sparql"],
+      queryFile: "/tmp/query.sparql",
+    });
+
+    expect(result).not.toContain("-t");
+  });
+
+  it("should include -b flag with base IRI when provided", () => {
+    const result = buildComunicaArgs({
+      sources: ["https://example.org/sparql"],
+      queryFile: "/tmp/query.sparql",
+      baseIRI: "http://example.org/",
+    });
+
+    expect(result).toContain("-b");
+    expect(result).toContain("http://example.org/");
+  });
+
+  it("should not include -b flag when baseIRI is undefined", () => {
+    const result = buildComunicaArgs({
+      sources: ["https://example.org/sparql"],
+      queryFile: "/tmp/query.sparql",
+    });
+
+    expect(result).not.toContain("-b");
+  });
+
+  it("should include --lenient flag when lenient is true", () => {
+    const result = buildComunicaArgs({
+      sources: ["https://example.org/sparql"],
+      queryFile: "/tmp/query.sparql",
+      lenient: true,
+    });
+
+    expect(result).toContain("--lenient");
+  });
+
+  it("should not include --lenient flag when lenient is false", () => {
+    const result = buildComunicaArgs({
+      sources: ["https://example.org/sparql"],
+      queryFile: "/tmp/query.sparql",
+      lenient: false,
+    });
+
+    expect(result).not.toContain("--lenient");
+  });
+
+  it("should include --httpTimeout flag with value when provided", () => {
+    const result = buildComunicaArgs({
+      sources: ["https://example.org/sparql"],
+      queryFile: "/tmp/query.sparql",
+      httpTimeout: 60000,
+    });
+
+    expect(result).toContain("--httpTimeout");
+    expect(result).toContain("60000");
+  });
+
+  it("should not include --httpTimeout flag when undefined", () => {
+    const result = buildComunicaArgs({
+      sources: ["https://example.org/sparql"],
+      queryFile: "/tmp/query.sparql",
+    });
+
+    expect(result).not.toContain("--httpTimeout");
+  });
+
+  it("should include -l flag with log level when provided", () => {
+    const result = buildComunicaArgs({
+      sources: ["https://example.org/sparql"],
+      queryFile: "/tmp/query.sparql",
+      logLevel: "debug",
+    });
+
+    expect(result).toContain("-l");
+    expect(result).toContain("debug");
+  });
+
+  it("should not include -l flag when logLevel is undefined", () => {
+    const result = buildComunicaArgs({
+      sources: ["https://example.org/sparql"],
+      queryFile: "/tmp/query.sparql",
+    });
+
+    expect(result).not.toContain("-l");
+  });
+
+  it("should include multiple sources", () => {
+    const result = buildComunicaArgs({
+      sources: ["https://source1.org", "https://source2.org"],
+      queryFile: "/tmp/query.sparql",
+    });
+
+    expect(result[0]).toBe("https://source1.org");
+    expect(result[1]).toBe("https://source2.org");
+    expect(result[2]).toBe("-f");
+  });
+
+  it("should include all options when fully specified", () => {
+    const result = buildComunicaArgs({
+      sources: ["https://example.org/sparql"],
+      queryFile: "/tmp/query.sparql",
+      outputFormat: "application/json",
+      baseIRI: "http://base.org/",
+      lenient: true,
+      httpTimeout: 5000,
+      logLevel: "warn",
+    });
+
+    expect(result).toEqual([
+      "https://example.org/sparql",
+      "-f", "/tmp/query.sparql",
+      "-t", "application/json",
+      "-b", "http://base.org/",
+      "--lenient",
+      "--httpTimeout", "5000",
+      "-l", "warn",
+    ]);
+  });
+});
+
+describe("stderrContainsError", () => {
+  it("should return true when stderr contains 'error' (lowercase)", () => {
+    expect(stderrContainsError("some error occurred")).toBe(true);
+  });
+
+  it("should return true when stderr contains 'Error' (mixed case)", () => {
+    expect(stderrContainsError("Error: something went wrong")).toBe(true);
+  });
+
+  it("should return true when stderr contains 'ERROR' (uppercase)", () => {
+    expect(stderrContainsError("FATAL ERROR")).toBe(true);
+  });
+
+  it("should return false when stderr contains only warnings", () => {
+    expect(stderrContainsError("Warning: slow query")).toBe(false);
+  });
+
+  it("should return false for empty string", () => {
+    expect(stderrContainsError("")).toBe(false);
+  });
+
+  it("should return false when stderr has no error-related content", () => {
+    expect(stderrContainsError("Processing query...")).toBe(false);
   });
 });

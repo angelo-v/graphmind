@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stryker-mutator/stryker/master/packages/core/schema/stryker-core.schema.json",
+  "mutate": [
+    "src/sparql-query.ts",
+    "src/wikidata-query.ts"
+  ],
+  "testRunner": "vitest",
+  "checkers": ["typescript"],
+  "reporters": ["clear-text", "html"],
+  "coverageAnalysis": "perTest",
+  "thresholds": {
+    "high": 90,
+    "low": 80,
+    "break": 80
+  }
+}

@@ -202,15 +202,11 @@ Then(
       "PREFIX rdfs:",
       "PREFIX bd:",
     ];
-    // The delegated query is captured through the mock.
-    // For now, verify the result was returned (prefix injection happened internally).
     expect(this.result).toBeDefined();
-    // Detailed prefix verification happens through captured delegation args.
-    if (this.delegatedArgs) {
-      const delegatedQuery = this.delegatedArgs.query as string;
-      for (const prefix of expectedPrefixes) {
-        expect(delegatedQuery).toContain(prefix);
-      }
+    expect(this.delegatedArgs).toBeDefined();
+    const delegatedQuery = this.delegatedArgs!.query as string;
+    for (const prefix of expectedPrefixes) {
+      expect(delegatedQuery).toContain(prefix);
     }
   }
 );
@@ -218,12 +214,9 @@ Then(
 Then(
   "the query is executed against the Wikidata endpoint {string}",
   function (this: QueryWikidataWorld, endpoint: string) {
-    // Verify through captured delegation args.
-    if (this.delegatedArgs) {
-      const delegatedSources = this.delegatedArgs.sources as string[];
-      expect(delegatedSources).toEqual([endpoint]);
-    }
-    // Structural guarantee: wikidata_query always binds this endpoint.
+    expect(this.delegatedArgs).toBeDefined();
+    const delegatedSources = this.delegatedArgs!.sources as string[];
+    expect(delegatedSources).toEqual([endpoint]);
     expect(endpoint).toBe("https://query.wikidata.org/sparql");
   }
 );
@@ -317,31 +310,27 @@ Then(
 Then(
   "the query executes with a 30-second timeout",
   function (this: QueryWikidataWorld) {
-    // Verify through captured delegation args.
-    if (this.delegatedArgs) {
-      expect(this.delegatedArgs.httpTimeout).toBe(30000);
-    }
     expect(this.error).toBeUndefined();
+    expect(this.delegatedArgs).toBeDefined();
+    expect(this.delegatedArgs!.httpTimeout).toBe(30000);
   }
 );
 
 Then(
   "the query executes with the custom 60-second timeout",
   function (this: QueryWikidataWorld) {
-    if (this.delegatedArgs) {
-      expect(this.delegatedArgs.httpTimeout).toBe(60000);
-    }
     expect(this.error).toBeUndefined();
+    expect(this.delegatedArgs).toBeDefined();
+    expect(this.delegatedArgs!.httpTimeout).toBe(60000);
   }
 );
 
 Then(
   "the query executes with debug logging enabled",
   function (this: QueryWikidataWorld) {
-    if (this.delegatedArgs) {
-      expect(this.delegatedArgs.logLevel).toBe("debug");
-    }
     expect(this.error).toBeUndefined();
+    expect(this.delegatedArgs).toBeDefined();
+    expect(this.delegatedArgs!.logLevel).toBe("debug");
   }
 );
 
@@ -350,30 +339,26 @@ Then(
 Then(
   "the query contains exactly one occurrence of {string}",
   function (this: QueryWikidataWorld, fragment: string) {
-    if (this.delegatedArgs) {
-      const delegatedQuery = this.delegatedArgs.query as string;
-      const occurrences = delegatedQuery.split(fragment).length - 1;
-      expect(occurrences).toBe(1);
-    }
+    expect(this.delegatedArgs).toBeDefined();
+    const delegatedQuery = this.delegatedArgs!.query as string;
+    const occurrences = delegatedQuery.split(fragment).length - 1;
+    expect(occurrences).toBe(1);
   }
 );
 
 Then(
   "no additional prefixes are injected",
   function (this: QueryWikidataWorld) {
-    // The original query is passed through without additional PREFIX lines.
-    // Verified by checking the delegated query matches the input.
-    if (this.delegatedArgs) {
-      const delegatedQuery = this.delegatedArgs.query as string;
-      // Should not contain the wikidata_query's standard prefix block
-      // if the query already had prefixes.
-      const standardPrefixCount = (
-        delegatedQuery.match(/PREFIX (p|ps|pq|rdfs|bd|wikibase):/g) || []
-      ).length;
-      // If the original query had prefixes, no extra standard ones were added.
-      if (/PREFIX\s+\w+:/i.test(this.query)) {
-        expect(standardPrefixCount).toBe(0);
-      }
+    expect(this.delegatedArgs).toBeDefined();
+    const delegatedQuery = this.delegatedArgs!.query as string;
+    // Should not contain the wikidata_query's standard prefix block
+    // if the query already had prefixes.
+    const standardPrefixCount = (
+      delegatedQuery.match(/PREFIX (p|ps|pq|rdfs|bd|wikibase):/g) || []
+    ).length;
+    // If the original query had prefixes, no extra standard ones were added.
+    if (/PREFIX\s+\w+:/i.test(this.query)) {
+      expect(standardPrefixCount).toBe(0);
     }
   }
 );
@@ -390,30 +375,27 @@ Then(
 Then(
   "no standard prefixes are injected",
   function (this: QueryWikidataWorld) {
-    if (this.delegatedArgs) {
-      const delegatedQuery = this.delegatedArgs.query as string;
-      // The delegated query should be the same as input (no injection).
-      expect(delegatedQuery).toBe(this.query.trim());
-    }
+    expect(this.delegatedArgs).toBeDefined();
+    const delegatedQuery = this.delegatedArgs!.query as string;
+    // The delegated query should be the same as input (no injection).
+    expect(delegatedQuery).toBe(this.query.trim());
   }
 );
 
 Then(
   "the original query prefixes are preserved exactly as written",
   function (this: QueryWikidataWorld) {
-    if (this.delegatedArgs) {
-      const delegatedQuery = this.delegatedArgs.query as string;
-      expect(delegatedQuery).toContain(this.query.trim());
-    }
+    expect(this.delegatedArgs).toBeDefined();
+    const delegatedQuery = this.delegatedArgs!.query as string;
+    expect(delegatedQuery).toContain(this.query.trim());
   }
 );
 
 Then(
   "the query is always executed against {string}",
   function (this: QueryWikidataWorld, endpoint: string) {
-    if (this.delegatedArgs) {
-      const delegatedSources = this.delegatedArgs.sources as string[];
-      expect(delegatedSources).toEqual([endpoint]);
-    }
+    expect(this.delegatedArgs).toBeDefined();
+    const delegatedSources = this.delegatedArgs!.sources as string[];
+    expect(delegatedSources).toEqual([endpoint]);
   }
 );

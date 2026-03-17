@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { wikidataQuery } from "./wikidata-query.js";
+import { wikidataQuery, ensureWikidataPrefixes } from "./wikidata-query.js";
 import { sparqlQuery } from "./sparql-query.js";
 import type { ToolContext } from "@opencode-ai/plugin";
 
@@ -9,6 +9,19 @@ vi.mock("./sparql-query.js", () => ({
     execute: vi.fn(),
   },
 }));
+
+const DEFAULT_QUERY = "SELECT * WHERE { ?s ?p ?o } LIMIT 1";
+const EMPTY_SPARQL_RESULT = JSON.stringify({ results: { bindings: [] } });
+
+type QueryArgs = Parameters<typeof wikidataQuery.execute>[0];
+
+function givenSuccessfulSparqlExecution(mockResult = EMPTY_SPARQL_RESULT) {
+  vi.mocked(sparqlQuery.execute).mockResolvedValue(mockResult);
+}
+
+function capturedSparqlArgs() {
+  return vi.mocked(sparqlQuery.execute).mock.calls[0][0];
+}
 
 describe("wikidataQuery", () => {
   const mockContext: ToolContext = {
@@ -22,48 +35,40 @@ describe("wikidataQuery", () => {
     ask: vi.fn(),
   };
 
+  function executeQuery(overrides: Partial<QueryArgs> = {}) {
+    return wikidataQuery.execute(
+      {
+        query: DEFAULT_QUERY,
+        ...overrides,
+      },
+      mockContext,
+    );
+  }
+
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   describe("basic functionality", () => {
     it("should call sparqlQuery with Wikidata endpoint", async () => {
-      const mockResult = JSON.stringify({
-        results: { bindings: [] },
+      givenSuccessfulSparqlExecution();
+
+      await executeQuery({
+        query: "SELECT ?item WHERE { ?item wdt:P31 wd:Q5 } LIMIT 10",
       });
-      vi.mocked(sparqlQuery.execute).mockResolvedValue(mockResult);
-
-      const query = "SELECT ?item WHERE { ?item wdt:P31 wd:Q5 } LIMIT 10";
-
-      await wikidataQuery.execute(
-        {
-          query,
-        },
-        mockContext
-      );
 
       expect(sparqlQuery.execute).toHaveBeenCalledTimes(1);
-      const call = vi.mocked(sparqlQuery.execute).mock.calls[0];
-      expect(call[0].sources).toEqual(["https://query.wikidata.org/sparql"]);
+      expect(capturedSparqlArgs().sources).toEqual(["https://query.wikidata.org/sparql"]);
     });
 
     it("should pass through the query to sparqlQuery", async () => {
-      const mockResult = JSON.stringify({
-        results: { bindings: [] },
-      });
-      vi.mocked(sparqlQuery.execute).mockResolvedValue(mockResult);
+      givenSuccessfulSparqlExecution();
 
       const query = "SELECT ?person WHERE { ?person wdt:P31 wd:Q5 } LIMIT 5";
 
-      await wikidataQuery.execute(
-        {
-          query,
-        },
-        mockContext
-      );
+      await executeQuery({ query });
 
-      const call = vi.mocked(sparqlQuery.execute).mock.calls[0];
-      expect(call[0].query).toContain(query);
+      expect(capturedSparqlArgs().query).toContain(query);
     });
 
     it("should return results from sparqlQuery", async () => {
@@ -72,14 +77,11 @@ describe("wikidataQuery", () => {
           bindings: [{ item: { value: "http://www.wikidata.org/entity/Q42" } }],
         },
       });
-      vi.mocked(sparqlQuery.execute).mockResolvedValue(mockResult);
+      givenSuccessfulSparqlExecution(mockResult);
 
-      const result = await wikidataQuery.execute(
-        {
-          query: "SELECT ?item WHERE { ?item wdt:P31 wd:Q5 } LIMIT 1",
-        },
-        mockContext
-      );
+      const result = await executeQuery({
+        query: "SELECT ?item WHERE { ?item wdt:P31 wd:Q5 } LIMIT 1",
+      });
 
       expect(result).toBe(mockResult);
     });
@@ -87,210 +89,138 @@ describe("wikidataQuery", () => {
 
   describe("prefix handling", () => {
     it("should add Wikidata prefixes when not present", async () => {
-      const mockResult = JSON.stringify({
-        results: { bindings: [] },
+      givenSuccessfulSparqlExecution();
+
+      await executeQuery({
+        query: "SELECT ?item WHERE { ?item wdt:P31 wd:Q5 } LIMIT 10",
       });
-      vi.mocked(sparqlQuery.execute).mockResolvedValue(mockResult);
 
-      const query = "SELECT ?item WHERE { ?item wdt:P31 wd:Q5 } LIMIT 10";
-
-      await wikidataQuery.execute(
-        {
-          query,
-        },
-        mockContext
-      );
-
-      const call = vi.mocked(sparqlQuery.execute).mock.calls[0];
-      expect(call[0].query).toContain("PREFIX wd:");
-      expect(call[0].query).toContain("PREFIX wdt:");
-      expect(call[0].query).toContain("PREFIX wikibase:");
-      expect(call[0].query).toContain("PREFIX p:");
-      expect(call[0].query).toContain("PREFIX ps:");
-      expect(call[0].query).toContain("PREFIX pq:");
-      expect(call[0].query).toContain("PREFIX rdfs:");
-      expect(call[0].query).toContain("PREFIX bd:");
+      const delegatedQuery = capturedSparqlArgs().query;
+      expect(delegatedQuery).toContain("PREFIX wd:");
+      expect(delegatedQuery).toContain("PREFIX wdt:");
+      expect(delegatedQuery).toContain("PREFIX wikibase:");
+      expect(delegatedQuery).toContain("PREFIX p:");
+      expect(delegatedQuery).toContain("PREFIX ps:");
+      expect(delegatedQuery).toContain("PREFIX pq:");
+      expect(delegatedQuery).toContain("PREFIX rdfs:");
+      expect(delegatedQuery).toContain("PREFIX bd:");
     });
 
     it("should not add prefixes when already present", async () => {
-      const mockResult = JSON.stringify({
-        results: { bindings: [] },
-      });
-      vi.mocked(sparqlQuery.execute).mockResolvedValue(mockResult);
+      givenSuccessfulSparqlExecution();
 
       const query = `PREFIX wd: <http://www.wikidata.org/entity/>
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 
 SELECT ?item WHERE { ?item wdt:P31 wd:Q5 } LIMIT 10`;
 
-      await wikidataQuery.execute(
-        {
-          query,
-        },
-        mockContext
-      );
+      await executeQuery({ query });
 
-      const call = vi.mocked(sparqlQuery.execute).mock.calls[0];
       // Should not duplicate prefixes
-      const prefixCount = (call[0].query.match(/PREFIX wd:/g) || []).length;
+      const prefixCount = (capturedSparqlArgs().query.match(/PREFIX wd:/g) || []).length;
       expect(prefixCount).toBe(1);
     });
 
     it("should handle queries with mixed case PREFIX keyword", async () => {
-      const mockResult = JSON.stringify({
-        results: { bindings: [] },
-      });
-      vi.mocked(sparqlQuery.execute).mockResolvedValue(mockResult);
+      givenSuccessfulSparqlExecution();
 
       const query = `prefix wd: <http://www.wikidata.org/entity/>
 SELECT ?item WHERE { ?item wdt:P31 wd:Q5 } LIMIT 10`;
 
-      await wikidataQuery.execute(
-        {
-          query,
-        },
-        mockContext
-      );
+      await executeQuery({ query });
 
-      const call = vi.mocked(sparqlQuery.execute).mock.calls[0];
       // Should detect existing prefix and not add duplicates
-      expect(call[0].query).toContain("prefix wd:");
+      expect(capturedSparqlArgs().query).toContain("prefix wd:");
     });
   });
 
   describe("parameter handling", () => {
     it("should use default timeout of 30000ms", async () => {
-      const mockResult = JSON.stringify({
-        results: { bindings: [] },
-      });
-      vi.mocked(sparqlQuery.execute).mockResolvedValue(mockResult);
+      givenSuccessfulSparqlExecution();
 
-      await wikidataQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 1",
-        },
-        mockContext
-      );
+      await executeQuery();
 
-      const call = vi.mocked(sparqlQuery.execute).mock.calls[0];
-      expect(call[0].httpTimeout).toBe(30000);
+      expect(capturedSparqlArgs().httpTimeout).toBe(30000);
     });
 
     it("should pass through custom timeout", async () => {
-      const mockResult = JSON.stringify({
-        results: { bindings: [] },
-      });
-      vi.mocked(sparqlQuery.execute).mockResolvedValue(mockResult);
+      givenSuccessfulSparqlExecution();
 
-      await wikidataQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 1",
-          httpTimeout: 60000,
-        },
-        mockContext
-      );
+      await executeQuery({ httpTimeout: 60000 });
 
-      const call = vi.mocked(sparqlQuery.execute).mock.calls[0];
-      expect(call[0].httpTimeout).toBe(60000);
+      expect(capturedSparqlArgs().httpTimeout).toBe(60000);
     });
 
     it("should pass through outputFormat", async () => {
-      const mockResult = "item\nhttp://www.wikidata.org/entity/Q42";
-      vi.mocked(sparqlQuery.execute).mockResolvedValue(mockResult);
+      givenSuccessfulSparqlExecution("item\nhttp://www.wikidata.org/entity/Q42");
 
-      await wikidataQuery.execute(
-        {
-          query: "SELECT ?item WHERE { ?item wdt:P31 wd:Q5 } LIMIT 1",
-          outputFormat: "text/csv",
-        },
-        mockContext
-      );
+      await executeQuery({
+        query: "SELECT ?item WHERE { ?item wdt:P31 wd:Q5 } LIMIT 1",
+        outputFormat: "text/csv",
+      });
 
-      const call = vi.mocked(sparqlQuery.execute).mock.calls[0];
-      expect(call[0].outputFormat).toBe("text/csv");
+      expect(capturedSparqlArgs().outputFormat).toBe("text/csv");
     });
 
     it("should pass through logLevel", async () => {
-      const mockResult = JSON.stringify({
-        results: { bindings: [] },
-      });
-      vi.mocked(sparqlQuery.execute).mockResolvedValue(mockResult);
+      givenSuccessfulSparqlExecution();
 
-      await wikidataQuery.execute(
-        {
-          query: "SELECT * WHERE { ?s ?p ?o } LIMIT 1",
-          logLevel: "debug",
-        },
-        mockContext
-      );
+      await executeQuery({ logLevel: "debug" });
 
-      const call = vi.mocked(sparqlQuery.execute).mock.calls[0];
-      expect(call[0].logLevel).toBe("debug");
+      expect(capturedSparqlArgs().logLevel).toBe("debug");
     });
   });
 
   describe("error handling", () => {
-    it("should provide helpful error message on timeout", async () => {
+    async function executeWithError(errorMessage: string): Promise<Error> {
       vi.mocked(sparqlQuery.execute).mockRejectedValue(
-        new Error("Query timeout after 30000ms")
+        new Error(errorMessage)
       );
+      try {
+        await executeQuery();
+        expect.fail("Should have thrown an error");
+      } catch (error) {
+        return error as Error;
+      }
+      throw new Error("unreachable");
+    }
 
-      await expect(
-        wikidataQuery.execute(
-          {
-            query: "SELECT * WHERE { ?s ?p ?o }",
-          },
-          mockContext
-        )
-      ).rejects.toThrow(/timeout/i);
-
-      await expect(
-        wikidataQuery.execute(
-          {
-            query: "SELECT * WHERE { ?s ?p ?o }",
-          },
-          mockContext
-        )
-      ).rejects.toThrow(/httpTimeout parameter/i);
+    it("should always include 'Wikidata query failed' prefix in error message", async () => {
+      const error = await executeWithError("Connection refused");
+      expect(error.message).toContain("Wikidata query failed:");
     });
 
-    it("should provide helpful error message on syntax error", async () => {
-      vi.mocked(sparqlQuery.execute).mockRejectedValue(
-        new Error("SPARQL syntax error at line 3")
-      );
-
-      await expect(
-        wikidataQuery.execute(
-          {
-            query: "SELECT * WHERE { ?s ?p ?o",
-          },
-          mockContext
-        )
-      ).rejects.toThrow(/syntax/i);
-
-      await expect(
-        wikidataQuery.execute(
-          {
-            query: "SELECT * WHERE { ?s ?p ?o",
-          },
-          mockContext
-        )
-      ).rejects.toThrow(/query.wikidata.org/i);
+    it("should include the original error message in the wrapped error", async () => {
+      const error = await executeWithError("Connection refused");
+      expect(error.message).toContain("Connection refused");
     });
 
-    it("should provide general helpful message for other errors", async () => {
-      vi.mocked(sparqlQuery.execute).mockRejectedValue(
-        new Error("Unknown error occurred")
-      );
+    it("should provide timeout-specific tip when error contains 'timeout'", async () => {
+      const error = await executeWithError("Query timeout after 30000ms");
+      expect(error.message).toContain("httpTimeout parameter");
+    });
 
-      await expect(
-        wikidataQuery.execute(
-          {
-            query: "SELECT * WHERE { ?s ?p ?o } LIMIT 1",
-          },
-          mockContext
-        )
-      ).rejects.toThrow(/query.wikidata.org/i);
+    it("should not include syntax tip for timeout errors", async () => {
+      const error = await executeWithError("Query timeout after 30000ms");
+      expect(error.message).not.toContain("Missing dots");
+    });
+
+    it("should provide syntax-specific tip when error contains 'syntax'", async () => {
+      const error = await executeWithError("SPARQL syntax error at line 3");
+      expect(error.message).toContain("Missing dots");
+      expect(error.message).toContain("query.wikidata.org");
+    });
+
+    it("should not include timeout tip for syntax errors", async () => {
+      const error = await executeWithError("SPARQL syntax error at line 3");
+      expect(error.message).not.toContain("httpTimeout parameter");
+    });
+
+    it("should provide general tip for errors that are neither timeout nor syntax", async () => {
+      const error = await executeWithError("Unknown error occurred");
+      expect(error.message).toContain("query.wikidata.org");
+      expect(error.message).not.toContain("httpTimeout parameter");
+      expect(error.message).not.toContain("Missing dots");
     });
 
     it("should preserve the original error as cause", async () => {
@@ -298,17 +228,26 @@ SELECT ?item WHERE { ?item wdt:P31 wd:Q5 } LIMIT 10`;
       vi.mocked(sparqlQuery.execute).mockRejectedValue(originalError);
 
       try {
-        await wikidataQuery.execute(
-          {
-            query: "SELECT * WHERE { ?s ?p ?o } LIMIT 1",
-          },
-          mockContext
-        );
+        await executeQuery();
         expect.fail("Should have thrown an error");
       } catch (error) {
         expect(error).toBeInstanceOf(Error);
         if (error instanceof Error) {
           expect(error.cause).toBe(originalError);
+        }
+      }
+    });
+
+    it("should handle non-Error thrown values", async () => {
+      vi.mocked(sparqlQuery.execute).mockRejectedValue("string error");
+
+      try {
+        await executeQuery();
+        expect.fail("Should have thrown an error");
+      } catch (error) {
+        expect(error).toBeInstanceOf(Error);
+        if (error instanceof Error) {
+          expect(error.message).toContain("string error");
         }
       }
     });
@@ -325,7 +264,7 @@ SELECT ?item WHERE { ?item wdt:P31 wd:Q5 } LIMIT 10`;
           ],
         },
       });
-      vi.mocked(sparqlQuery.execute).mockResolvedValue(mockResult);
+      givenSuccessfulSparqlExecution(mockResult);
 
       const query = `
         SELECT ?countryLabel WHERE {
@@ -334,12 +273,7 @@ SELECT ?item WHERE { ?item wdt:P31 wd:Q5 } LIMIT 10`;
         }
       `;
 
-      const result = await wikidataQuery.execute(
-        {
-          query,
-        },
-        mockContext
-      );
+      const result = await executeQuery({ query });
 
       expect(result).toBe(mockResult);
     });
@@ -355,7 +289,7 @@ SELECT ?item WHERE { ?item wdt:P31 wd:Q5 } LIMIT 10`;
           ],
         },
       });
-      vi.mocked(sparqlQuery.execute).mockResolvedValue(mockResult);
+      givenSuccessfulSparqlExecution(mockResult);
 
       const query = `
         SELECT ?population ?date WHERE {
@@ -367,12 +301,7 @@ SELECT ?item WHERE { ?item wdt:P31 wd:Q5 } LIMIT 10`;
         LIMIT 1
       `;
 
-      const result = await wikidataQuery.execute(
-        {
-          query,
-        },
-        mockContext
-      );
+      const result = await executeQuery({ query });
 
       expect(result).toBe(mockResult);
     });
@@ -387,7 +316,7 @@ SELECT ?item WHERE { ?item wdt:P31 wd:Q5 } LIMIT 10`;
           ],
         },
       });
-      vi.mocked(sparqlQuery.execute).mockResolvedValue(mockResult);
+      givenSuccessfulSparqlExecution(mockResult);
 
       const query = `
         SELECT (COUNT(?item) as ?count) WHERE {
@@ -396,14 +325,79 @@ SELECT ?item WHERE { ?item wdt:P31 wd:Q5 } LIMIT 10`;
         }
       `;
 
-      const result = await wikidataQuery.execute(
-        {
-          query,
-        },
-        mockContext
-      );
+      const result = await executeQuery({ query });
 
       expect(result).toBe(mockResult);
+    });
+  });
+
+  describe("ensureWikidataPrefixes", () => {
+    it("should add all 8 standard Wikidata prefixes when none present", () => {
+      const query = "SELECT ?item WHERE { ?item wdt:P31 wd:Q5 } LIMIT 10";
+      const result = ensureWikidataPrefixes(query);
+
+      expect(result).toContain("PREFIX wd: <http://www.wikidata.org/entity/>");
+      expect(result).toContain("PREFIX wdt: <http://www.wikidata.org/prop/direct/>");
+      expect(result).toContain("PREFIX wikibase: <http://wikiba.se/ontology#>");
+      expect(result).toContain("PREFIX p: <http://www.wikidata.org/prop/>");
+      expect(result).toContain("PREFIX ps: <http://www.wikidata.org/prop/statement/>");
+      expect(result).toContain("PREFIX pq: <http://www.wikidata.org/prop/qualifier/>");
+      expect(result).toContain("PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>");
+      expect(result).toContain("PREFIX bd: <http://www.bigdata.com/rdf#>");
+      expect(result).toContain(query);
+    });
+
+    it("should return trimmed query unchanged when prefixes already present", () => {
+      const query = `PREFIX wd: <http://www.wikidata.org/entity/>
+SELECT ?item WHERE { ?item wdt:P31 wd:Q5 } LIMIT 10`;
+      const result = ensureWikidataPrefixes(query);
+
+      expect(result).toBe(query);
+      // Should not contain duplicate standard prefixes
+      const wdtCount = (result.match(/PREFIX wdt:/g) || []).length;
+      expect(wdtCount).toBe(0); // original only has PREFIX wd:, not wdt:
+    });
+
+    it("should detect prefix keyword case-insensitively", () => {
+      const query = `prefix wd: <http://www.wikidata.org/entity/>
+SELECT ?item WHERE { ?item wdt:P31 wd:Q5 }`;
+      const result = ensureWikidataPrefixes(query);
+
+      // Should not inject prefixes since lowercase "prefix" is detected
+      expect(result).toBe(query);
+      expect(result).not.toContain("PREFIX wdt:");
+    });
+
+    it("should preserve query content after prefix injection", () => {
+      const queryBody = "SELECT ?item WHERE { ?item wdt:P31 wd:Q5 } LIMIT 10";
+      const result = ensureWikidataPrefixes(queryBody);
+
+      expect(result).toContain(queryBody);
+    });
+
+    it("should trim leading/trailing whitespace from query", () => {
+      const query = "  SELECT ?item WHERE { ?item wdt:P31 wd:Q5 }  ";
+      const result = ensureWikidataPrefixes(query);
+
+      // Should contain trimmed query, not original with whitespace
+      expect(result).toContain("SELECT ?item WHERE { ?item wdt:P31 wd:Q5 }");
+    });
+
+    it("should not add prefixes when query has PREFIX with whitespace before colon", () => {
+      const query = `PREFIX  custom: <http://example.org/>
+SELECT ?item WHERE { ?item a custom:Thing }`;
+      const result = ensureWikidataPrefixes(query);
+
+      // Should detect the PREFIX keyword and not inject standard ones
+      expect(result).toBe(query);
+    });
+
+    it("should separate injected prefixes from query body with double newline", () => {
+      const query = "SELECT ?item WHERE { ?item wdt:P31 wd:Q5 }";
+      const result = ensureWikidataPrefixes(query);
+
+      // Prefixes and query should be separated by \n\n
+      expect(result).toMatch(/PREFIX bd:.*\n\nSELECT/);
     });
   });
 

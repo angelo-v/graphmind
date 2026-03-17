@@ -1,0 +1,356 @@
+{
+  "schema_version": "3.0",
+  "feature_id": "query-wikidata",
+  "events": [
+    {
+      "sid": "01-01",
+      "p": "COMMIT",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\", \"unit_tests\": 51, \"acceptance_tests\": 5}",
+      "t": "2026-03-17T08:31:06Z"
+    },
+    {
+      "sid": "01-02",
+      "p": "COMMIT",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\", \"scenarios\": [\"WS-02\"]}",
+      "t": "2026-03-17T08:35:52Z"
+    },
+    {
+      "sid": "01-03",
+      "p": "COMMIT",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\", \"scenarios\": [\"WS-03\", \"WS-04\", \"WS-05\"]}",
+      "t": "2026-03-17T08:35:52Z"
+    },
+    {
+      "sid": "02-01",
+      "p": "COMMIT",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\", \"scenarios\": [\"M2-01\", \"M2-02\", \"M2-03\", \"M2-04\"]}",
+      "t": "2026-03-17T08:35:52Z"
+    },
+    {
+      "sid": "02-02",
+      "p": "COMMIT",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\", \"scenarios\": [\"M2-05\", \"M2-06\", \"M2-07\", \"M2-08\"]}",
+      "t": "2026-03-17T08:35:52Z"
+    },
+    {
+      "sid": "02-03",
+      "p": "COMMIT",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\", \"scenarios\": [\"M2-09\", \"M2-10\", \"M2-11\"]}",
+      "t": "2026-03-17T08:35:52Z"
+    },
+    {
+      "sid": "02-04",
+      "p": "COMMIT",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\", \"scenarios\": [\"M2-12\"]}",
+      "t": "2026-03-17T08:35:52Z"
+    },
+    {
+      "sid": "02-05",
+      "p": "COMMIT",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\", \"scenarios\": [\"M2-13\", \"M2-14\", \"M2-15\", \"M2-16\", \"M2-17\"]}",
+      "t": "2026-03-17T08:35:52Z"
+    },
+    {
+      "sid": "03-01",
+      "p": "COMMIT",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\", \"scenarios\": [\"M3-01\", \"M3-02\", \"M3-03\", \"M3-04\"]}",
+      "t": "2026-03-17T08:35:53Z"
+    },
+    {
+      "sid": "03-02",
+      "p": "COMMIT",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\", \"scenarios\": [\"M3-05\", \"M3-06\", \"M3-07\", \"M3-08\"]}",
+      "t": "2026-03-17T08:35:53Z"
+    },
+    {
+      "sid": "01-01",
+      "p": "PREPARE",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:01Z"
+    },
+    {
+      "sid": "01-01",
+      "p": "RED_ACCEPTANCE",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:01Z"
+    },
+    {
+      "sid": "01-01",
+      "p": "RED_UNIT",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:01Z"
+    },
+    {
+      "sid": "01-01",
+      "p": "GREEN",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:01Z"
+    },
+    {
+      "sid": "01-02",
+      "p": "PREPARE",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:01Z"
+    },
+    {
+      "sid": "01-02",
+      "p": "RED_ACCEPTANCE",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:01Z"
+    },
+    {
+      "sid": "01-02",
+      "p": "RED_UNIT",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:01Z"
+    },
+    {
+      "sid": "01-02",
+      "p": "GREEN",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:01Z"
+    },
+    {
+      "sid": "01-03",
+      "p": "PREPARE",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:01Z"
+    },
+    {
+      "sid": "01-03",
+      "p": "RED_ACCEPTANCE",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:01Z"
+    },
+    {
+      "sid": "01-03",
+      "p": "RED_UNIT",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:01Z"
+    },
+    {
+      "sid": "01-03",
+      "p": "GREEN",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:01Z"
+    },
+    {
+      "sid": "02-01",
+      "p": "PREPARE",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:01Z"
+    },
+    {
+      "sid": "02-01",
+      "p": "RED_ACCEPTANCE",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:01Z"
+    },
+    {
+      "sid": "02-01",
+      "p": "RED_UNIT",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:01Z"
+    },
+    {
+      "sid": "02-01",
+      "p": "GREEN",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:01Z"
+    },
+    {
+      "sid": "02-02",
+      "p": "PREPARE",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:01Z"
+    },
+    {
+      "sid": "02-02",
+      "p": "RED_ACCEPTANCE",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:02Z"
+    },
+    {
+      "sid": "02-02",
+      "p": "RED_UNIT",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:02Z"
+    },
+    {
+      "sid": "02-02",
+      "p": "GREEN",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:02Z"
+    },
+    {
+      "sid": "02-03",
+      "p": "PREPARE",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:02Z"
+    },
+    {
+      "sid": "02-03",
+      "p": "RED_ACCEPTANCE",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:02Z"
+    },
+    {
+      "sid": "02-03",
+      "p": "RED_UNIT",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:02Z"
+    },
+    {
+      "sid": "02-03",
+      "p": "GREEN",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:02Z"
+    },
+    {
+      "sid": "02-04",
+      "p": "PREPARE",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:02Z"
+    },
+    {
+      "sid": "02-04",
+      "p": "RED_ACCEPTANCE",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:02Z"
+    },
+    {
+      "sid": "02-04",
+      "p": "RED_UNIT",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:02Z"
+    },
+    {
+      "sid": "02-04",
+      "p": "GREEN",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:02Z"
+    },
+    {
+      "sid": "02-05",
+      "p": "PREPARE",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:02Z"
+    },
+    {
+      "sid": "02-05",
+      "p": "RED_ACCEPTANCE",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:02Z"
+    },
+    {
+      "sid": "02-05",
+      "p": "RED_UNIT",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:02Z"
+    },
+    {
+      "sid": "02-05",
+      "p": "GREEN",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:02Z"
+    },
+    {
+      "sid": "03-01",
+      "p": "PREPARE",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:02Z"
+    },
+    {
+      "sid": "03-01",
+      "p": "RED_ACCEPTANCE",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:02Z"
+    },
+    {
+      "sid": "03-01",
+      "p": "RED_UNIT",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:02Z"
+    },
+    {
+      "sid": "03-01",
+      "p": "GREEN",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:02Z"
+    },
+    {
+      "sid": "03-02",
+      "p": "PREPARE",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:03Z"
+    },
+    {
+      "sid": "03-02",
+      "p": "RED_ACCEPTANCE",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:03Z"
+    },
+    {
+      "sid": "03-02",
+      "p": "RED_UNIT",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:03Z"
+    },
+    {
+      "sid": "03-02",
+      "p": "GREEN",
+      "s": "EXECUTED",
+      "d": "{\"result\": \"PASS\"}",
+      "t": "2026-03-17T10:00:03Z"
+    }
+  ]
+}

@@ -1,0 +1,348 @@
+{
+  "roadmap": {
+    "project_id": "query-wikidata",
+    "created_at": "2026-03-17T08:00:00Z",
+    "total_steps": 10
+  },
+  "validation": {
+    "status": "approved",
+    "reviewed_by": "nw-solution-architect"
+  },
+  "phases": [
+    {
+      "id": "01",
+      "name": "Walking Skeleton",
+      "description": "Establish the core execution path with exec-to-execFile migration, acceptance test mock wiring, and end-to-end walking skeleton scenarios proving both tools work and errors are actionable.",
+      "steps": [
+        {
+          "name": "Core execution with execFile migration and acceptance test hook wiring",
+          "description": "Migrate sparql-query.ts from exec to execFile (ADR-001). Build the acceptance test support hook that intercepts node:child_process (execFile) and node:fs/promises (writeFile, unlink) so the World mock functions connect to production code. Update sparql-query.spec.ts mock strategy from exec to execFile. Walking skeleton scenario WS-01 passes end-to-end.",
+          "test_file": "tests/acceptance/query-wikidata/walking-skeleton.feature",
+          "scenario_name": "Execute a SPARQL query and receive results",
+          "files_to_modify": [
+            "src/sparql-query.ts",
+            "src/sparql-query.spec.ts",
+            "tests/acceptance/query-wikidata/steps/support/hooks.ts"
+          ],
+          "quality_gates": [
+            "Walking skeleton scenario WS-01 passes",
+            "All sparql-query.spec.ts unit tests pass with execFile mocks",
+            "No import of exec from node:child_process remains in sparql-query.ts"
+          ],
+          "implementation_notes": "This is the critical foundation step. Production change: replace `import { exec }` with `import { execFile }`, replace `promisify(exec)` with `promisify(execFile)`, refactor command construction from `cmdParts.join(' ')` to argument array (remove all quote-wrapping of args). The acceptance hook file (hooks.ts) must use vi.mock to intercept the three modules (child_process, fs/promises, os) and wire them to World mock functions. The hook must run before each scenario via Before/After hooks from @cucumber/cucumber. The existing World already has mockExecFile, mockWriteFile, mockUnlink, and capture arrays -- the hook connects these to vi.mock intercepts.",
+          "dependencies": [],
+          "estimated_hours": 3,
+          "deliverables": [
+            "src/sparql-query.ts updated (exec to execFile)",
+            "src/sparql-query.spec.ts updated (mock strategy)",
+            "tests/acceptance/query-wikidata/steps/support/hooks.ts created"
+          ],
+          "id": "01-01",
+          "criteria": [
+            "sparql-query.ts uses promisify(execFile) instead of promisify(exec)",
+            "Arguments are passed as an array to execFile, not concatenated into a command string",
+            "No shell is involved in command execution",
+            "Acceptance test support hook intercepts execFile, writeFile, and unlink and delegates to World mocks",
+            "sparql-query.spec.ts mocks execFile instead of exec",
+            "All existing unit tests in sparql-query.spec.ts pass with the new mock strategy",
+            "WS-01 scenario passes: execute a SPARQL query and receive results"
+          ]
+        },
+        {
+          "name": "Wikidata prefix injection and endpoint binding",
+          "description": "Verify the wikidata_query convenience layer works through the acceptance test infrastructure: prefix injection for queries without PREFIX declarations and automatic Wikidata endpoint binding. WS-02 scenario passes.",
+          "test_file": "tests/acceptance/query-wikidata/walking-skeleton.feature",
+          "scenario_name": "Query Wikidata without PREFIX declarations",
+          "files_to_modify": [
+            "tests/acceptance/query-wikidata/steps/support/hooks.ts",
+            "tests/acceptance/query-wikidata/steps/wikidata_query_steps.ts"
+          ],
+          "quality_gates": [
+            "Walking skeleton scenario WS-02 passes",
+            "Prefix injection verified through captured delegation args or writeFile content"
+          ],
+          "implementation_notes": "The production code in wikidata-query.ts likely needs no changes -- prefix injection and endpoint binding already work. The main work is ensuring the acceptance test hook wires correctly for wikidata_query scenarios (which call sparql_query internally). The step definitions may need the delegatedArgs capture mechanism wired through the hooks. Verify the When step 'the AI queries Wikidata' correctly exercises wikidataQuery.execute() through the mocked infrastructure.",
+          "dependencies": [
+            "01-01"
+          ],
+          "estimated_hours": 1,
+          "deliverables": [
+            "WS-02 acceptance scenario passing",
+            "Hook infrastructure extended for wikidata_query delegation capture if needed"
+          ],
+          "id": "01-02",
+          "criteria": [
+            "All 8 standard Wikidata prefixes are injected when the query has no PREFIX declarations",
+            "The query is executed against the Wikidata endpoint https://query.wikidata.org/sparql",
+            "WS-02 scenario passes end-to-end"
+          ]
+        },
+        {
+          "name": "Actionable error guidance for timeout, syntax, and general failures",
+          "description": "Verify the three error categorization paths in wikidata_query produce actionable guidance: timeout errors suggest simplification and httpTimeout parameter, syntax errors list common issues and link to query editor, general errors link to query editor and entity browser. WS-03, WS-04, WS-05 scenarios pass.",
+          "test_file": "tests/acceptance/query-wikidata/walking-skeleton.feature",
+          "scenario_name": "Timeout error provides recovery guidance, Syntax error provides correction guidance, General error provides documentation links",
+          "files_to_modify": [
+            "tests/acceptance/query-wikidata/steps/wikidata_query_steps.ts"
+          ],
+          "quality_gates": [
+            "Walking skeleton scenarios WS-03, WS-04, WS-05 all pass",
+            "All 5 walking skeleton scenarios pass (full green suite)"
+          ],
+          "implementation_notes": "The production code in wikidata-query.ts already has the three error categorization paths (timeout, syntax, general). The existing step definitions already have the Given/Then steps for these scenarios. The main work is verifying the hooks correctly propagate errors from the mocked execFile through the production error handling chain. The error message assertions in wikidata_query_steps.ts check for specific strings ('Wikidata query failed', 'timeout', 'simplifying', 'httpTimeout parameter', 'Missing dots (.)', 'query.wikidata.org', 'www.wikidata.org'). Verify the wikidata-query.ts error messages match the step expectations -- e.g., the step checks for 'simplifying' but the production code says 'simplifying your query'.",
+          "dependencies": [
+            "01-01"
+          ],
+          "estimated_hours": 1,
+          "deliverables": [
+            "WS-03, WS-04, WS-05 acceptance scenarios passing",
+            "Walking skeleton milestone complete (all 5 scenarios green)"
+          ],
+          "id": "01-03",
+          "criteria": [
+            "Timeout error message contains 'timed out' explanation, simplification suggestion, and httpTimeout parameter mention",
+            "Syntax error message contains syntax explanation, common SPARQL issues including missing dots, and query editor link",
+            "General error message contains failure explanation, query editor link, and entity browser link",
+            "WS-03, WS-04, WS-05 scenarios all pass"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "name": "Hardening",
+      "description": "Harden the implementation with execution variants, temp file lifecycle guarantees, stderr handling modes, error cause preservation, and safe command construction verification. Each step removes @skip tags from the corresponding scenarios.",
+      "steps": [
+        {
+          "name": "SPARQL execution variants",
+          "description": "Enable and verify scenarios for multiple sources, custom output format, all optional parameters, and no-results handling. Remove @skip from M2-01 through M2-04.",
+          "test_file": "tests/acceptance/query-wikidata/milestone-2-hardening.feature",
+          "scenario_name": "Execute a query against multiple sources simultaneously, Execute a query with a custom output format, Execute a query with all optional parameters, Handle a query that returns no results",
+          "files_to_modify": [
+            "tests/acceptance/query-wikidata/milestone-2-hardening.feature"
+          ],
+          "quality_gates": [
+            "M2-01 through M2-04 scenarios pass (all @skip tags removed for these)",
+            "No regression in walking skeleton scenarios"
+          ],
+          "implementation_notes": "These scenarios verify existing production behavior through the new execFile-based infrastructure. The main work is removing @skip tags and ensuring the step definitions correctly capture and verify execFile args. The 'Execute a query with multiple sources' When step configures its own mock -- verify this still works with the hook infrastructure. The Then steps for 'all specified options are applied' rely on capturedExecFileCalls -- ensure hooks populate these correctly.",
+          "dependencies": [
+            "01-01",
+            "01-02",
+            "01-03"
+          ],
+          "estimated_hours": 1.5,
+          "deliverables": [
+            "M2-01 through M2-04 scenarios passing (4 scenarios)",
+            "@skip tags removed from these scenarios"
+          ],
+          "id": "02-01",
+          "criteria": [
+            "Multiple sources are passed as distinct arguments to execFile",
+            "Custom output format is applied via -t flag",
+            "All optional parameters (outputFormat, baseIRI, lenient, httpTimeout, logLevel) are applied simultaneously",
+            "Empty stdout returns the 'Query executed successfully, no output' message",
+            "M2-01, M2-02, M2-03, M2-04 scenarios pass"
+          ]
+        },
+        {
+          "name": "Temp file lifecycle guarantees",
+          "description": "Enable and verify scenarios for temp file creation, cleanup after success, cleanup after failure, and cleanup failure masking. Remove @skip from M2-05 through M2-08.",
+          "test_file": "tests/acceptance/query-wikidata/milestone-2-hardening.feature",
+          "scenario_name": "Query file is created before execution, Temp file is cleaned up after successful execution, Temp file is cleaned up after failed execution, Cleanup failure does not mask the original query error",
+          "files_to_modify": [
+            "tests/acceptance/query-wikidata/milestone-2-hardening.feature"
+          ],
+          "quality_gates": [
+            "M2-05 through M2-08 scenarios pass (all @skip tags removed for these)",
+            "capturedWriteFileCalls and capturedUnlinkCalls populated by hooks"
+          ],
+          "implementation_notes": "These scenarios rely heavily on the capture arrays in World (capturedWriteFileCalls, capturedUnlinkCalls). The hooks must intercept fs.writeFile and fs.unlink calls and populate these arrays. The M2-08 scenario also sets unlinkShouldFail=true via configureUnlinkFailure() in the Given step -- the hooks must respect this flag and make unlink reject when set. The Then steps verify structural properties: file path contains 'comunica-query-' and '.sparql', content matches query text, unlink was called even on error.",
+          "dependencies": [
+            "01-01"
+          ],
+          "estimated_hours": 1.5,
+          "deliverables": [
+            "M2-05 through M2-08 scenarios passing (4 scenarios)",
+            "@skip tags removed from these scenarios"
+          ],
+          "id": "02-02",
+          "criteria": [
+            "Temporary query file is created in the system temp directory with .sparql extension",
+            "Temporary file contains the exact SPARQL query text",
+            "Temp file is deleted after successful execution",
+            "Temp file is deleted after failed execution",
+            "Cleanup failure is silently ignored and does not mask the original query error",
+            "M2-05, M2-06, M2-07, M2-08 scenarios pass"
+          ]
+        },
+        {
+          "name": "Stderr handling modes",
+          "description": "Enable and verify scenarios for stderr error detection in standard mode, warning tolerance, and lenient mode suppression. Remove @skip from M2-09 through M2-11.",
+          "test_file": "tests/acceptance/query-wikidata/milestone-2-hardening.feature",
+          "scenario_name": "CLI error output triggers failure in standard mode, CLI warning output is ignored in standard mode, CLI error output is suppressed in lenient mode",
+          "files_to_modify": [
+            "tests/acceptance/query-wikidata/milestone-2-hardening.feature"
+          ],
+          "quality_gates": [
+            "M2-09 through M2-11 scenarios pass (all @skip tags removed for these)",
+            "Stderr handling logic in sparql-query.ts correctly distinguishes errors from warnings"
+          ],
+          "implementation_notes": "These scenarios test the stderr handling logic in sparql-query.ts: `if (stderr && !lenient) { if (stderr.toLowerCase().includes('error')) { throw ... } }`. The Given steps configure mock responses with stderr content via configureStderrResponse(). The mock hook must ensure the execFile mock returns both stdout and stderr. Standard mode with error in stderr = throw. Standard mode with warning only = pass. Lenient mode with error = pass. No production changes expected -- this verifies existing behavior.",
+          "dependencies": [
+            "01-01"
+          ],
+          "estimated_hours": 1,
+          "deliverables": [
+            "M2-09 through M2-11 scenarios passing (3 scenarios)",
+            "@skip tags removed from these scenarios"
+          ],
+          "id": "02-03",
+          "criteria": [
+            "CLI error output in stderr triggers failure when lenient mode is not enabled",
+            "CLI warning output in stderr is silently ignored in standard mode",
+            "CLI error output in stderr is suppressed when lenient mode is enabled",
+            "M2-09, M2-10, M2-11 scenarios pass"
+          ]
+        },
+        {
+          "name": "Error cause preservation",
+          "description": "Enable and verify the scenario that enriched wikidata_query errors preserve the original error as their cause. Remove @skip from M2-12.",
+          "test_file": "tests/acceptance/query-wikidata/milestone-2-hardening.feature",
+          "scenario_name": "Original error is preserved as the cause of enriched errors",
+          "files_to_modify": [
+            "tests/acceptance/query-wikidata/milestone-2-hardening.feature"
+          ],
+          "quality_gates": [
+            "M2-12 scenario passes (@skip tag removed)",
+            "Error cause chain: wikidata_query error -> cause -> sparql_query error -> cause -> original execFile error"
+          ],
+          "implementation_notes": "The production code in wikidata-query.ts already uses `throw new Error(helpfulMessage, { cause: error })`. The Then step checks `this.error.cause` is defined and `cause.message` contains the original error string. The tricky part is the error chain: execFile mock rejects -> sparql-query.ts catches and wraps with {cause: error} -> wikidata-query.ts catches and wraps again with {cause: error}. The step definition checks the immediate cause. Verify the cause chain depth matches expectations. The Given step `a Wikidata query that fails with error {string}` configures `configureFailedExecution('Connection refused')`.",
+          "dependencies": [
+            "01-01",
+            "01-03"
+          ],
+          "estimated_hours": 0.5,
+          "deliverables": [
+            "M2-12 scenario passing (1 scenario)",
+            "@skip tag removed from this scenario"
+          ],
+          "id": "02-04",
+          "criteria": [
+            "The enriched error thrown by wikidata_query has a cause property",
+            "The cause property contains the original error with its original message",
+            "M2-12 scenario passes"
+          ]
+        },
+        {
+          "name": "Safe command construction verification",
+          "description": "Enable and verify scenarios that confirm all arguments (source URLs, file paths, format strings, base IRIs) are passed as distinct process arguments without shell interpretation. Remove @skip from M2-13 through M2-17.",
+          "test_file": "tests/acceptance/query-wikidata/milestone-2-hardening.feature",
+          "scenario_name": "Source URL with shell metacharacters is passed as a distinct process argument, Query file path is passed as a distinct process argument, Output format string is passed as a distinct process argument, Base IRI is passed as a distinct process argument, Arguments are always isolated from shell interpretation regardless of content",
+          "files_to_modify": [
+            "tests/acceptance/query-wikidata/milestone-2-hardening.feature"
+          ],
+          "quality_gates": [
+            "M2-13 through M2-17 scenarios pass (all @skip tags removed for these)",
+            "capturedExecFileCalls correctly capture binary, args array, and options",
+            "No argument contains embedded double-quotes",
+            "Hardening milestone complete (all 17 scenarios green)"
+          ],
+          "implementation_notes": "These scenarios are the core payoff of the exec-to-execFile migration. They verify that the refactored argument construction in sparql-query.ts produces clean array elements rather than quote-wrapped concatenated strings. The Then steps check: args.toContain(sourceUrl) but NOT args.toContain('\"sourceUrl\"'), file path does not start with '\"', format value matches exactly without quotes, base IRI matches exactly without quotes, and Array.isArray(call.args). The M2-17 @property scenario uses a source URL containing $(whoami) and backtick-ls to verify shell metacharacters are harmless. These all depend on step 01-01 having completed the execFile migration correctly.",
+          "dependencies": [
+            "01-01"
+          ],
+          "estimated_hours": 1,
+          "deliverables": [
+            "M2-13 through M2-17 scenarios passing (5 scenarios)",
+            "@skip tags removed from these scenarios",
+            "Hardening milestone complete"
+          ],
+          "id": "02-05",
+          "criteria": [
+            "Source URL with shell metacharacters is passed as a distinct execFile argument without quotes",
+            "Query file path is passed as a distinct argument without double-quoting",
+            "Output format string is passed as a distinct argument",
+            "Base IRI is passed as a distinct argument",
+            "All arguments are isolated array elements (property-based verification)",
+            "No argument undergoes shell interpretation (verified by args being an array)",
+            "M2-13, M2-14, M2-15, M2-16, M2-17 scenarios pass"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "name": "Polish",
+      "description": "Polish the Wikidata convenience layer with parameter defaults, passthrough verification, and prefix edge case handling. Each step removes @skip tags from the corresponding scenarios.",
+      "steps": [
+        {
+          "name": "Parameter defaults and passthrough",
+          "description": "Enable and verify scenarios for default timeout application, custom timeout override, output format passthrough, and log level passthrough. Remove @skip from M3-01 through M3-04.",
+          "test_file": "tests/acceptance/query-wikidata/milestone-3-polish.feature",
+          "scenario_name": "Default timeout applied for Wikidata queries, Custom timeout overrides the default, Output format passes through to query execution, Log level passes through to query execution",
+          "files_to_modify": [
+            "tests/acceptance/query-wikidata/milestone-3-polish.feature"
+          ],
+          "quality_gates": [
+            "M3-01 through M3-04 scenarios pass (all @skip tags removed for these)",
+            "delegatedArgs capture mechanism verifies parameter values"
+          ],
+          "implementation_notes": "These scenarios verify wikidata-query.ts parameter handling: `httpTimeout: httpTimeout || 30000` for default, passthrough of outputFormat and logLevel. The Then steps rely on the delegatedArgs capture mechanism to verify the args passed from wikidata_query to sparql_query. The hooks or step infrastructure must capture the delegation -- either by intercepting sparqlQuery.execute or by examining the execFile call args. If delegatedArgs is not populated, the Then steps have fallback assertions (expect(this.error).toBeUndefined()). Ensure the capture mechanism is robust.",
+          "dependencies": [
+            "01-01",
+            "01-02"
+          ],
+          "estimated_hours": 1,
+          "deliverables": [
+            "M3-01 through M3-04 scenarios passing (4 scenarios)",
+            "@skip tags removed from these scenarios"
+          ],
+          "id": "03-01",
+          "criteria": [
+            "Wikidata queries without timeout use the 30-second default",
+            "Custom timeout of 60000ms overrides the default",
+            "Output format passes through to sparql_query execution",
+            "Log level passes through to sparql_query execution",
+            "M3-01, M3-02, M3-03, M3-04 scenarios pass"
+          ]
+        },
+        {
+          "name": "Prefix edge cases",
+          "description": "Enable and verify scenarios for existing prefix preservation, lowercase prefix detection, all-or-nothing prefix injection property, and endpoint always bound guarantee. Remove @skip from M3-05 through M3-08.",
+          "test_file": "tests/acceptance/query-wikidata/milestone-3-polish.feature",
+          "scenario_name": "Existing prefixes are preserved without duplication, Lowercase prefix keyword is detected, Prefix injection is all-or-nothing, Wikidata endpoint is always bound regardless of query content",
+          "files_to_modify": [
+            "tests/acceptance/query-wikidata/milestone-3-polish.feature"
+          ],
+          "quality_gates": [
+            "M3-05 through M3-08 scenarios pass (all @skip tags removed for these)",
+            "Polish milestone complete (all 8 scenarios green)",
+            "Full suite: all 30 scenarios pass (5 walking skeleton + 17 hardening + 8 polish)"
+          ],
+          "implementation_notes": "These scenarios verify the regex-based prefix detection in wikidata-query.ts: `/PREFIX\\s+\\w+:/i.test(enrichedQuery)`. The case-insensitive flag handles M3-06 (lowercase). The all-or-nothing behavior (M3-07 @property) is the regex matching any single PREFIX declaration and skipping all injection. The endpoint binding (M3-08) is structural -- the WIKIDATA_ENDPOINT constant is always used. The Then steps rely on delegatedArgs to verify the query content and sources. No production changes expected. After this step, the entire feature is complete.",
+          "dependencies": [
+            "01-01",
+            "01-02"
+          ],
+          "estimated_hours": 1,
+          "deliverables": [
+            "M3-05 through M3-08 scenarios passing (4 scenarios)",
+            "@skip tags removed from these scenarios",
+            "Polish milestone complete",
+            "Full feature acceptance suite green (30 scenarios)"
+          ],
+          "id": "03-02",
+          "criteria": [
+            "Existing PREFIX declarations are preserved without duplication (exactly one occurrence of 'PREFIX wd:')",
+            "Lowercase 'prefix' keyword is detected and no additional prefixes are injected",
+            "Prefix injection is all-or-nothing: any PREFIX declaration prevents injection (property-based)",
+            "Wikidata endpoint is always bound regardless of query content",
+            "M3-05, M3-06, M3-07, M3-08 scenarios pass"
+          ]
+        }
+      ]
+    }
+  ],
+  "feature_id": "query-wikidata"
+}
