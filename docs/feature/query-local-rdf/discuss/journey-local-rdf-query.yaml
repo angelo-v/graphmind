@@ -1,0 +1,255 @@
+journey:
+  id: local-rdf-query
+  name: Local RDF File Query
+  version: "1.0"
+  feature: query-local-rdf
+  opportunity: OPP-2b
+
+  trigger:
+    description: AI needs to query knowledge stored in local RDF files (Turtle, N-Triples, JSON-LD, etc.)
+    modes:
+      - proactive: AI decides local knowledge graph has relevant data
+      - explicit: User asks about something stored in local RDF files
+
+  persona:
+    name: Maya Chen
+    role: Developer using OpenCode with Hippocampus plugin
+    context: Working on project, needs to recall stored decisions, domain facts, or imported datasets
+    motivation: Get accurate answers grounded in local curated knowledge instead of hallucinated facts
+
+  job_story: >
+    When I have knowledge stored in local RDF files (Turtle, N-Triples, JSON-LD,
+    etc.), I want my AI assistant to query those files directly using SPARQL, so
+    that it can ground its answers in my curated knowledge instead of hallucinating.
+
+  emotional_arc:
+    start: curious
+    middle: focused-waiting
+    end: confident-trusting
+
+  steps:
+    - id: knowledge-need
+      name: Knowledge Need Arises
+      actor: user-or-ai
+      emotion: curious
+      description: >
+        User asks about project-specific knowledge or AI encounters a claim
+        it should verify against locally stored structured data.
+      inputs: []
+      outputs:
+        - knowledge-question
+
+    - id: source-decision
+      name: AI Decides to Query Local File
+      actor: ai-agent
+      emotion: purposeful
+      description: >
+        AI determines that a local RDF file contains relevant structured
+        data to answer the question accurately.
+      inputs:
+        - knowledge-question
+      outputs:
+        - decision-to-query-local
+
+    - id: sparql-construction
+      name: SPARQL Query Construction
+      actor: ai-agent
+      emotion: focused
+      description: >
+        AI constructs a SPARQL query and passes the local file path
+        in the sources parameter of sparql_query.
+      inputs:
+        - decision-to-query-local
+      outputs:
+        - sparql-query-string
+        - local-file-path
+
+    - id: tool-execution
+      name: Query Execution Pipeline
+      actor: system
+      emotion: waiting
+      description: >
+        sparql_query detects local file paths in sources, resolves relative
+        paths, pre-validates file existence, converts to file:// URLs, and
+        shells out to Comunica CLI.
+      inputs:
+        - sparql-query-string
+        - local-file-path
+      outputs:
+        - query-results
+      sub_steps:
+        - id: path-detection
+          name: Path Detection
+          description: >
+            sparql_query determines whether each source is a URL or a file
+            path. Strings that are not valid URLs are treated as file paths.
+
+        - id: path-resolution
+          name: Relative Path Resolution
+          description: >
+            Relative file paths are resolved against context.directory
+            (the project directory).
+          resolution: "resolve(context.directory, filePath)"
+
+        - id: file-validation
+          name: File Existence Validation
+          description: >
+            Before calling Comunica, check that each file path source
+            exists on disk. Return a clear "File not found" error if missing.
+          validation: "access(resolvedPath)"
+
+        - id: url-conversion
+          name: File URL Conversion
+          description: >
+            Validated file paths are converted to file:// URLs for Comunica.
+          conversion: "pathToFileURL(resolvedPath)"
+
+        - id: cli-execution
+          name: Comunica CLI Execution
+          description: >
+            sparql_query writes query to temp file, executes comunica-sparql
+            CLI with file:// URL(s) as source(s), reads stdout, cleans up.
+          temp_file_pattern: "comunica-query-{timestamp}.sparql"
+          temp_location: os-tmpdir
+          cli_binary: "node_modules/.bin/comunica-sparql"
+          max_buffer_bytes: 10485760
+          cleanup: always
+
+    - id: result-return
+      name: Results Return
+      actor: system
+      emotion: relieved
+      description: >
+        Structured data returns from the local RDF file
+        via Comunica CLI stdout.
+      inputs:
+        - query-results
+      outputs:
+        - structured-data
+
+    - id: presentation
+      name: Grounded Answer Presentation
+      actor: ai-agent
+      emotion: confident-trusting
+      description: >
+        AI interprets the structured results and presents an answer
+        grounded in the local knowledge graph.
+      inputs:
+        - structured-data
+      outputs:
+        - grounded-answer
+
+  error_paths:
+    - id: file-not-found
+      trigger_step: tool-execution
+      sub_step: file-validation
+      condition: File does not exist at the resolved path
+      guidance: "File not found: {resolvedPath}"
+      recovery: AI asks user for the correct path or checks directory listing
+
+    - id: invalid-rdf
+      trigger_step: tool-execution
+      sub_step: cli-execution
+      condition: File contains invalid RDF syntax (malformed Turtle, bad JSON-LD, etc.)
+      guidance: Comunica parse error from stderr
+      recovery: AI reports data file issue to user
+
+    - id: empty-results
+      trigger_step: result-return
+      condition: Query returns no matching data
+      guidance: "Query executed successfully, no output"
+      recovery: AI informs user no data found in the local file
+
+    - id: cli-not-found
+      trigger_step: tool-execution
+      sub_step: cli-execution
+      condition: comunica-sparql binary missing (corrupted install)
+      guidance: Generic SPARQL query failed error
+      recovery: AI reports tool unavailable, suggests reinstalling plugin
+
+  integration_points:
+    - id: ip-1
+      source: ai-agent
+      target: sparql_query
+      data: SPARQL string + local file path(s) in sources + options
+
+    - id: ip-2
+      source: sparql_query
+      target: path-resolution
+      data: Resolve relative paths against context.directory
+
+    - id: ip-3
+      source: sparql_query
+      target: filesystem
+      data: Check file existence (pre-validation)
+
+    - id: ip-4
+      source: sparql_query
+      target: url-conversion
+      data: Convert file path to file:// URL
+
+    - id: ip-5
+      source: sparql_query
+      target: filesystem-tmpdir
+      data: Temp query file (write + cleanup)
+
+    - id: ip-6
+      source: sparql_query
+      target: comunica-cli
+      data: execFile with args array including file:// URL source
+
+  shared_artifacts:
+    - id: local-file-path
+      type: string
+      source: ai-agent
+      consumers: [sparql_query]
+      description: Local file system path (absolute or relative) passed in sources parameter
+
+    - id: resolved-file-path
+      type: string
+      source: sparql_query
+      consumers: [sparql_query]
+      description: Absolute path after resolving relative paths against context.directory
+
+    - id: file-url
+      type: string (URL)
+      source: sparql_query
+      consumers: [comunica-cli]
+      description: "file:// URL derived from resolved-file-path"
+      lifecycle: created-from-path-resolution
+
+    - id: sparql-query-string
+      type: string
+      source: ai-agent
+      consumers: [sparql_query]
+
+    - id: temp-query-file
+      type: file
+      source: sparql_query
+      consumers: [comunica-cli]
+      lifecycle: created-before-exec-deleted-after
+
+    - id: query-results
+      type: string
+      source: comunica-cli-stdout
+      consumers: [ai-agent]
+
+  supported_formats:
+    - extension: .ttl
+      media_type: text/turtle
+      name: Turtle
+    - extension: .nt
+      media_type: application/n-triples
+      name: N-Triples
+    - extension: .jsonld
+      media_type: application/ld+json
+      name: JSON-LD
+    - extension: .rdf
+      media_type: application/rdf+xml
+      name: RDF/XML
+    - extension: .trig
+      media_type: application/trig
+      name: TriG
+    - extension: .nq
+      media_type: application/n-quads
+      name: N-Quads
