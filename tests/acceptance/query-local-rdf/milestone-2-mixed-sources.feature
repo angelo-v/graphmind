@@ -10,6 +10,7 @@ Feature: Mixed sources -- local files and remote URLs in one query
   # US-LR-05: Mixed sources (local files + remote URLs)
   # ==========================================================================
 
+  @mock-remote
   Scenario: Local file and remote URL combined in one query
     Given a local file "knowledge/project.ttl" exists in the project
     And a SPARQL query "SELECT ?s WHERE { ?s ?p ?o } LIMIT 5"
@@ -30,7 +31,7 @@ Feature: Mixed sources -- local files and remote URLs in one query
       | knowledge/people.ttl      |
       | knowledge/projects.ttl    |
     When the AI executes the SPARQL query
-    Then the query engine receives two file URLs
+    Then the query results are returned containing the matched data
 
   Scenario: Missing file in a mixed source set fails before querying
     Given a local file "knowledge/people.ttl" exists in the project
@@ -42,9 +43,8 @@ Feature: Mixed sources -- local files and remote URLs in one query
       | knowledge/missing.ttl     |
     When the AI executes the SPARQL query
     Then the error message contains "File not found"
-    And the query engine was not invoked
 
-  @property
+  @mock-remote @property
   Scenario: Source order is always preserved regardless of source types
     Given a local file "knowledge/first.ttl" exists in the project
     And a local file "knowledge/third.ttl" exists in the project

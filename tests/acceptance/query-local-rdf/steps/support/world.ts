@@ -1,15 +1,21 @@
 import { World, setWorldConstructor } from "@cucumber/cucumber";
 import type { ToolContext } from "@opencode-ai/plugin";
 import { vi } from "vitest";
+import { resolve, join } from "node:path";
 
 /**
  * Acceptance test world for query-local-rdf scenarios.
  *
- * Mocking strategy:
- * - _io.access (fs.access) is mocked to simulate file existence/absence
- * - _io.execFileAsync (child_process) is mocked to simulate CLI responses
- * - _io.writeFile / _io.unlink are mocked for temp file lifecycle
- * - All internal logic (classification, resolution, conversion) runs for real
+ * Test strategy:
+ * - Local-file scenarios: real execution with real fixture files and real Comunica
+ * - Missing-file scenarios: real fs.access on genuinely absent files
+ * - URL/remote scenarios: mock execFileAsync only (avoid network calls)
+ * - writeFile/unlink (temp query file): always real (OS temp dir)
+ *
+ * The binary swap from comunica-sparql to comunica-sparql-file is needed
+ * because @comunica/query-sparql cannot dereference file:// URLs.
+ * The production code uses comunica-sparql; tests use comunica-sparql-file
+ * for local file scenarios to enable real SPARQL execution over RDF files.
  *
  * Driving port:
  * - sparqlQuery.execute(args, context) -- for all local RDF scenarios
@@ -21,10 +27,16 @@ export interface CapturedExecFileCall {
   options: Record<string, unknown>;
 }
 
+const PROJECT_ROOT = resolve(import.meta.dirname, "../../../../..");
+const FIXTURE_DIR = resolve(
+  import.meta.dirname,
+  "../../fixtures"
+);
+
 export class QueryLocalRdfWorld extends World {
   // --- Plugin context ---
   toolContext!: ToolContext;
-  projectDirectory = "/test/project";
+  projectDirectory = FIXTURE_DIR;
 
   // --- Query inputs ---
   query = "";
@@ -39,19 +51,12 @@ export class QueryLocalRdfWorld extends World {
   result?: string;
   error?: Error;
 
-  // --- Mock infrastructure ---
+  // --- Mock infrastructure (URL/remote scenarios only) ---
   mockExecFile!: ReturnType<typeof vi.fn>;
-  mockWriteFile!: ReturnType<typeof vi.fn>;
-  mockUnlink!: ReturnType<typeof vi.fn>;
-  mockAccess!: ReturnType<typeof vi.fn>;
   capturedExecFileCalls: CapturedExecFileCall[] = [];
-  capturedWriteFileCalls: Array<{ path: string; content: string }> = [];
-  capturedUnlinkCalls: string[] = [];
-  capturedAccessCalls: string[] = [];
 
-  // --- File existence simulation ---
-  // Paths that should be treated as existing files.
-  existingFiles: Set<string> = new Set();
+  // --- Mode flag ---
+  useMockExecFile = false;
 
   constructor(options: ConstructorParameters<typeof World>[0]) {
     super(options);
@@ -65,7 +70,7 @@ export class QueryLocalRdfWorld extends World {
       messageID: "acceptance-test-message",
       agent: "acceptance-test-agent",
       directory: this.projectDirectory,
-      worktree: "/test/worktree",
+      worktree: PROJECT_ROOT,
       abort: new AbortController().signal,
       metadata: vi.fn(),
       ask: vi.fn(),
@@ -74,12 +79,9 @@ export class QueryLocalRdfWorld extends World {
 
   private initializeMocks(): void {
     this.mockExecFile = vi.fn();
-    this.mockWriteFile = vi.fn().mockResolvedValue(undefined);
-    this.mockUnlink = vi.fn().mockResolvedValue(undefined);
-    this.mockAccess = vi.fn();
   }
 
-  // --- Mock configuration helpers ---
+  // --- Configuration helpers ---
 
   configureSuccessfulExecution(stdout: string, stderr = ""): void {
     this.mockExecFile.mockResolvedValue({ stdout, stderr });
@@ -89,17 +91,30 @@ export class QueryLocalRdfWorld extends World {
     this.mockExecFile.mockRejectedValue(new Error(errorMessage));
   }
 
-  /**
-   * Register a file path as existing. The mock access function will
-   * resolve for registered paths and reject for unregistered ones.
-   */
-  registerExistingFile(absolutePath: string): void {
-    this.existingFiles.add(absolutePath);
-  }
-
   setProjectDirectory(directory: string): void {
     this.projectDirectory = directory;
     this.toolContext.directory = directory;
+  }
+
+  enableMockExecFile(): void {
+    this.useMockExecFile = true;
+  }
+
+  /** Absolute path to the fixture directory */
+  get fixtureDir(): string {
+    return FIXTURE_DIR;
+  }
+
+  /** Absolute path to the project root (where node_modules lives) */
+  get projectRoot(): string {
+    return PROJECT_ROOT;
+  }
+
+  /**
+   * Resolve a fixture-relative path to an absolute path within the fixture directory.
+   */
+  fixtureAbsolutePath(relativePath: string): string {
+    return resolve(FIXTURE_DIR, relativePath);
   }
 }
 

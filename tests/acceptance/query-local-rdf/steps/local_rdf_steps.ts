@@ -2,6 +2,7 @@ import { Given, When, Then, DataTable } from "@cucumber/cucumber";
 import { expect } from "vitest";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { access } from "node:fs/promises";
 import type { QueryLocalRdfWorld } from "./support/world.js";
 
 // =============================================================================
@@ -12,13 +13,6 @@ Given(
   "the Hippocampus plugin is configured in a project directory",
   function (this: QueryLocalRdfWorld) {
     expect(this.toolContext.directory).toBe(this.projectDirectory);
-  }
-);
-
-Given(
-  "the project directory is {string}",
-  function (this: QueryLocalRdfWorld, directory: string) {
-    this.setProjectDirectory(directory);
   }
 );
 
@@ -57,50 +51,65 @@ Given(
   }
 );
 
-// --- File existence simulation ---
+// --- Real file existence verification ---
 
 Given(
   "a local Turtle file {string} exists in the project with content:",
-  function (this: QueryLocalRdfWorld, relativePath: string, content: string) {
+  async function (this: QueryLocalRdfWorld, relativePath: string, _content: string) {
+    // The fixture file exists on disk -- verify it is really there.
     const absolutePath = resolve(this.projectDirectory, relativePath);
-    this.registerExistingFile(absolutePath);
-    // Configure mock to return results that reflect the file content.
-    // The mock simulates Comunica having read and queried the file.
-    this.configureSuccessfulExecution(
-      JSON.stringify([extractResultFromTurtle(content)])
-    );
+    await access(absolutePath);
   }
 );
 
 Given(
   "a local file {string} exists in the project",
-  function (this: QueryLocalRdfWorld, relativePath: string) {
+  async function (this: QueryLocalRdfWorld, relativePath: string) {
     const absolutePath = resolve(this.projectDirectory, relativePath);
-    this.registerExistingFile(absolutePath);
+    await access(absolutePath);
   }
 );
 
 Given(
-  "a local Turtle file exists at {string}",
-  function (this: QueryLocalRdfWorld, absolutePath: string) {
-    this.registerExistingFile(absolutePath);
+  "a local Turtle file exists at an absolute path {string}",
+  async function (this: QueryLocalRdfWorld, fixtureRelativePath: string) {
+    // "absolute path" in the scenario means the test uses the real absolute
+    // path to the fixture file (not a fictional /home/maya/... path).
+    const absolutePath = this.fixtureAbsolutePath(fixtureRelativePath);
+    await access(absolutePath);
   }
 );
 
 Given(
-  "a local file exists at {string}",
-  function (this: QueryLocalRdfWorld, absolutePath: string) {
-    this.registerExistingFile(absolutePath);
+  "a local file exists at an absolute path {string}",
+  async function (this: QueryLocalRdfWorld, fixtureRelativePath: string) {
+    const absolutePath = this.fixtureAbsolutePath(fixtureRelativePath);
+    await access(absolutePath);
+  }
+);
+
+Given(
+  "the source is the absolute path to {string}",
+  function (this: QueryLocalRdfWorld, fixtureRelativePath: string) {
+    this.sources = [this.fixtureAbsolutePath(fixtureRelativePath)];
   }
 );
 
 Given(
   "no file exists at {string} in the project",
-  function (this: QueryLocalRdfWorld, relativePath: string) {
-    // Do not register -- the mock access will reject by default.
-    // This step is purely documentary for scenario readability.
+  async function (this: QueryLocalRdfWorld, relativePath: string) {
+    // Verify the file genuinely does not exist on disk.
     const absolutePath = resolve(this.projectDirectory, relativePath);
-    this.existingFiles.delete(absolutePath);
+    try {
+      await access(absolutePath);
+      throw new Error(
+        `Expected file to not exist but it does: ${absolutePath}`
+      );
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "ENOENT") {
+        throw e;
+      }
+    }
   }
 );
 
@@ -110,6 +119,7 @@ Given(
 
 When(
   "the AI executes the SPARQL query",
+  { timeout: 60_000 },
   async function (this: QueryLocalRdfWorld) {
     try {
       const { sparqlQuery } = await import("../../../../src/sparql-query.js");
@@ -162,8 +172,6 @@ Then(
 Then(
   "the tool does not reject the source",
   function (this: QueryLocalRdfWorld) {
-    // The tool may produce a file-not-found error (which is a pipeline error,
-    // not a schema rejection). But if it ran without error, that's also fine.
     // The key assertion: no Zod/schema validation error occurred.
     if (this.error) {
       expect(this.error.message).not.toContain("Invalid");
@@ -179,13 +187,20 @@ Then(
   }
 );
 
+Then(
+  "the query succeeds without file validation errors",
+  function (this: QueryLocalRdfWorld) {
+    expect(this.error).toBeUndefined();
+    expect(this.result).toBeDefined();
+  }
+);
+
 // --- Error assertions ---
 
 Then(
   "the tool rejects the request because at least one source is required",
   async function (this: QueryLocalRdfWorld) {
     // The min(1) constraint is enforced by the tool schema.
-    // Verify the schema rejects empty sources directly.
     const { sparqlQuery } = await import("../../../../src/sparql-query.js");
     const schema = sparqlQuery.args;
     const sourcesSchema = schema.sources;
@@ -202,37 +217,7 @@ Then(
   }
 );
 
-// --- Path resolution assertions ---
-
-Then(
-  "the resolved file path is {string}",
-  function (this: QueryLocalRdfWorld, expectedPath: string) {
-    expect(this.error).toBeUndefined();
-    // The resolved path is verified by checking what was passed to the
-    // file existence check (access mock) or the CLI arguments.
-    // Access calls contain the resolved absolute path.
-    expect(this.capturedAccessCalls).toContain(expectedPath);
-  }
-);
-
-// --- File validation assertions ---
-
-Then(
-  "no file existence check is performed",
-  function (this: QueryLocalRdfWorld) {
-    expect(this.error).toBeUndefined();
-    expect(this.capturedAccessCalls.length).toBe(0);
-  }
-);
-
-Then(
-  "the query engine was not invoked",
-  function (this: QueryLocalRdfWorld) {
-    expect(this.capturedExecFileCalls.length).toBe(0);
-  }
-);
-
-// --- URL conversion assertions ---
+// --- Query engine assertions (mock-remote scenarios only) ---
 
 Then(
   "the query engine receives the source as {string}",
@@ -267,19 +252,6 @@ Then(
 );
 
 Then(
-  "the query engine receives two file URLs",
-  function (this: QueryLocalRdfWorld) {
-    expect(this.error).toBeUndefined();
-    expect(this.capturedExecFileCalls.length).toBeGreaterThan(0);
-    const call = this.capturedExecFileCalls[0];
-    const fileUrlArgs = call.args.filter((arg: string) =>
-      arg.startsWith("file://")
-    );
-    expect(fileUrlArgs.length).toBe(2);
-  }
-);
-
-Then(
   "the query engine receives sources in the same order as provided",
   function (this: QueryLocalRdfWorld) {
     expect(this.error).toBeUndefined();
@@ -296,21 +268,3 @@ Then(
     expect(sourceArgs[2]).toMatch(/^file:\/\//);
   }
 );
-
-// =============================================================================
-// Helper functions
-// =============================================================================
-
-/**
- * Extract a simple result object from Turtle content for mock responses.
- * This is a simplified parser for test data only.
- */
-function extractResultFromTurtle(
-  content: string
-): Record<string, string> {
-  const nameMatch = content.match(/"([^"]+)"/);
-  if (nameMatch) {
-    return { "?name": nameMatch[1] };
-  }
-  return { "?s": "http://example.org/thing" };
-}

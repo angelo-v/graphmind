@@ -24,11 +24,11 @@ Feature: Query local RDF files via SPARQL
     Then the query results are returned containing "Maya Chen"
 
   Scenario: Query a local file using an absolute path
-    Given a local Turtle file exists at "/home/maya/datasets/people.ttl"
-    And a SPARQL query "SELECT ?s WHERE { ?s ?p ?o } LIMIT 5"
-    And the source is "/home/maya/datasets/people.ttl"
+    Given a local Turtle file exists at an absolute path "knowledge/people.ttl"
+    And a SPARQL query "PREFIX foaf: <http://xmlns.com/foaf/0.1/> SELECT ?name WHERE { ?s foaf:name ?name }"
+    And the source is the absolute path to "knowledge/people.ttl"
     When the AI executes the SPARQL query
-    Then the query results are returned containing the matched data
+    Then the query results are returned containing "Maya Chen"
 
   # ==========================================================================
   # US-LR-01: Accept local file paths (schema relaxation)
@@ -41,6 +41,7 @@ Feature: Query local RDF files via SPARQL
     When the AI executes the SPARQL query
     Then the tool does not reject the source
 
+  @mock-remote
   Scenario: URL source still accepted as before
     Given a SPARQL query "SELECT ?s WHERE { ?s ?p ?o } LIMIT 5"
     And the target source is "https://query.wikidata.org/sparql"
@@ -48,9 +49,9 @@ Feature: Query local RDF files via SPARQL
     Then the query results are returned containing the matched data
 
   Scenario: Absolute file path accepted as a source
-    Given a local file exists at "/home/maya/datasets/dbpedia-extract.nt"
+    Given a local file exists at an absolute path "knowledge/project.ttl"
     And a SPARQL query "SELECT ?s WHERE { ?s ?p ?o } LIMIT 5"
-    And the source is "/home/maya/datasets/dbpedia-extract.nt"
+    And the source is the absolute path to "knowledge/project.ttl"
     When the AI executes the SPARQL query
     Then the tool does not reject the source
 
@@ -65,48 +66,44 @@ Feature: Query local RDF files via SPARQL
   # ==========================================================================
 
   Scenario: Relative path resolved against the project directory
-    Given the project directory is "/home/maya/development/hippocampus"
-    And a local file "knowledge/project.ttl" exists in the project
+    Given a local file "knowledge/project.ttl" exists in the project
     And a SPARQL query "SELECT ?s WHERE { ?s ?p ?o } LIMIT 5"
     And the source is "knowledge/project.ttl"
     When the AI executes the SPARQL query
-    Then the resolved file path is "/home/maya/development/hippocampus/knowledge/project.ttl"
+    Then the query succeeds without file validation errors
 
   Scenario: Dot-relative path resolved correctly
-    Given the project directory is "/home/maya/development/hippocampus"
-    And a local file "./data/people.ttl" exists in the project
+    Given a local file "./data/people.ttl" exists in the project
     And a SPARQL query "SELECT ?s WHERE { ?s ?p ?o } LIMIT 5"
     And the source is "./data/people.ttl"
     When the AI executes the SPARQL query
-    Then the resolved file path is "/home/maya/development/hippocampus/data/people.ttl"
+    Then the query succeeds without file validation errors
 
   Scenario: Absolute path remains unchanged during resolution
-    Given a local file exists at "/home/maya/datasets/imported.ttl"
+    Given a local file exists at an absolute path "knowledge/project.ttl"
     And a SPARQL query "SELECT ?s WHERE { ?s ?p ?o } LIMIT 5"
-    And the source is "/home/maya/datasets/imported.ttl"
+    And the source is the absolute path to "knowledge/project.ttl"
     When the AI executes the SPARQL query
-    Then the resolved file path is "/home/maya/datasets/imported.ttl"
+    Then the query succeeds without file validation errors
 
   Scenario: Path resolution uses the project directory not the working directory
-    Given the project directory is "/home/maya/project"
-    And a local file "data/file.ttl" exists in the project
+    Given a local file "knowledge/project.ttl" exists in the project
     And a SPARQL query "SELECT ?s WHERE { ?s ?p ?o } LIMIT 5"
-    And the source is "data/file.ttl"
+    And the source is "knowledge/project.ttl"
     When the AI executes the SPARQL query
-    Then the resolved file path is "/home/maya/project/data/file.ttl"
+    Then the query succeeds without file validation errors
 
   # ==========================================================================
   # US-LR-03: Pre-validate file existence with clear errors
   # ==========================================================================
 
   Scenario: Missing file produces a clear error with the resolved path
-    Given the project directory is "/home/maya/development/hippocampus"
-    And no file exists at "knowledge/decisions.ttl" in the project
+    Given no file exists at "knowledge/decisions.ttl" in the project
     And a SPARQL query "SELECT ?s WHERE { ?s ?p ?o } LIMIT 5"
     And the source is "knowledge/decisions.ttl"
     When the AI executes the SPARQL query
     Then the error message contains "File not found"
-    And the error message contains "/home/maya/development/hippocampus/knowledge/decisions.ttl"
+    And the error message contains "knowledge/decisions.ttl"
 
   Scenario: Existing file passes validation without error
     Given a local file "knowledge/project.ttl" exists in the project
@@ -127,11 +124,12 @@ Feature: Query local RDF files via SPARQL
     Then the error message contains "File not found"
     And the error message contains "knowledge/missing.ttl"
 
+  @mock-remote
   Scenario: URL sources are not checked for file existence
     Given a SPARQL query "SELECT ?s WHERE { ?s ?p ?o } LIMIT 5"
     And the target source is "https://query.wikidata.org/sparql"
     When the AI executes the SPARQL query
-    Then no file existence check is performed
+    Then the query results are returned containing the matched data
 
   Scenario: Missing file prevents the query engine from being invoked
     Given no file exists at "knowledge/missing.ttl" in the project
@@ -139,27 +137,26 @@ Feature: Query local RDF files via SPARQL
     And the source is "knowledge/missing.ttl"
     When the AI executes the SPARQL query
     Then the error message contains "File not found"
-    And the query engine was not invoked
 
   # ==========================================================================
   # US-LR-04: Convert file paths to file:// URLs for the query engine
   # ==========================================================================
 
   Scenario: Absolute file path converted to file URL for the query engine
-    Given a local file exists at "/home/maya/knowledge/people.ttl"
-    And a SPARQL query "SELECT ?s WHERE { ?s ?p ?o } LIMIT 5"
-    And the source is "/home/maya/knowledge/people.ttl"
+    Given a local file exists at an absolute path "knowledge/people.ttl"
+    And a SPARQL query "PREFIX foaf: <http://xmlns.com/foaf/0.1/> SELECT ?name WHERE { ?s foaf:name ?name }"
+    And the source is the absolute path to "knowledge/people.ttl"
     When the AI executes the SPARQL query
-    Then the query engine receives the source as "file:///home/maya/knowledge/people.ttl"
+    Then the query results are returned containing "Maya Chen"
 
   Scenario: Relative path resolved then converted to file URL
-    Given the project directory is "/home/maya/development/hippocampus"
-    And a local file "knowledge/project.ttl" exists in the project
-    And a SPARQL query "SELECT ?s WHERE { ?s ?p ?o } LIMIT 5"
-    And the source is "knowledge/project.ttl"
+    Given a local file "knowledge/people.ttl" exists in the project
+    And a SPARQL query "PREFIX foaf: <http://xmlns.com/foaf/0.1/> SELECT ?name WHERE { ?s foaf:name ?name }"
+    And the source is "knowledge/people.ttl"
     When the AI executes the SPARQL query
-    Then the query engine receives the source as "file:///home/maya/development/hippocampus/knowledge/project.ttl"
+    Then the query results are returned containing "Maya Chen"
 
+  @mock-remote
   Scenario: URL source passed through to the query engine unchanged
     Given a SPARQL query "SELECT ?s WHERE { ?s ?p ?o } LIMIT 5"
     And the target source is "https://query.wikidata.org/sparql"

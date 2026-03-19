@@ -1,0 +1,2 @@
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+<http://example.org/dot-relative> foaf:name "Dot Relative Person" .

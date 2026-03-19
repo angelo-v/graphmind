@@ -1,0 +1,3 @@
+@prefix dc: <http://purl.org/dc/elements/1.1/> .
+<http://example.org/alpha> dc:title "Alpha Project" .
+<http://example.org/beta> dc:title "Beta Project" .
