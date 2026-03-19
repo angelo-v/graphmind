@@ -1,7 +1,7 @@
 import { Before, After } from "@cucumber/cucumber";
 import { promisify } from "node:util";
 import { execFile } from "node:child_process";
-import { join, resolve } from "node:path";
+import { join, resolve, basename } from "node:path";
 import type { QueryLocalRdfWorld } from "./world.js";
 
 const SPARQL_QUERY_MODULE_PATH = "../../../../../src/sparql-query.js";
@@ -24,6 +24,12 @@ async function loadIo() {
   return sparqlQueryModule._io;
 }
 
+// Use production binary unchanged for scenarios tagged @production-config.
+// Must run before the general Before hook wires _io.
+Before("@production-config", function (this: QueryLocalRdfWorld) {
+  this.useProductionBinary = true;
+});
+
 // Enable mock mode for scenarios tagged @mock-remote.
 // Must run before the general Before hook wires _io.
 Before("@mock-remote", function (this: QueryLocalRdfWorld) {
@@ -42,7 +48,7 @@ Before(async function (this: QueryLocalRdfWorld) {
 
   // Wire _io.execFileAsync based on scenario category:
   // - @mock-remote scenarios: fully mock execFileAsync, capture calls
-  // - All other scenarios: real execution with comunica-sparql-file binary swap
+  // - All other scenarios: real execution with comunica-sparql-file binary
   io.execFileAsync = async (
     binary: string,
     args: string[],
@@ -54,18 +60,24 @@ Before(async function (this: QueryLocalRdfWorld) {
       return this.mockExecFile(binary, args, options);
     }
 
-    // Local-file scenario: real execution with two adjustments:
-    // 1. Binary swap: comunica-sparql -> comunica-sparql-file
-    //    (comunica-sparql cannot dereference file:// URLs)
-    // 2. Binary path: resolve against project root where node_modules lives
-    //    (context.directory points to fixture dir for path resolution)
-    const fileBinary = join(
+    // For @production-config scenarios, use the production binary unchanged.
+    if (this.useProductionBinary) {
+      return realExecFileAsync(binary, args, options) as Promise<{
+        stdout: string;
+        stderr: string;
+      }>;
+    }
+
+    // Local-file scenarios: resolve binary from project root and swap
+    // comunica-sparql -> comunica-sparql-file (DT-7).
+    const binaryName = basename(binary);
+    const correctedBinary = join(
       PROJECT_ROOT,
       "node_modules",
       ".bin",
-      "comunica-sparql-file"
+      binaryName === "comunica-sparql" ? "comunica-sparql-file" : binaryName
     );
-    return realExecFileAsync(fileBinary, args, options) as Promise<{
+    return realExecFileAsync(correctedBinary, args, options) as Promise<{
       stdout: string;
       stderr: string;
     }>;

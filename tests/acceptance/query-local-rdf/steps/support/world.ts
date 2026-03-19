@@ -55,8 +55,9 @@ export class QueryLocalRdfWorld extends World {
   mockExecFile!: ReturnType<typeof vi.fn>;
   capturedExecFileCalls: CapturedExecFileCall[] = [];
 
-  // --- Mode flag ---
+  // --- Mode flags ---
   useMockExecFile = false;
+  useProductionBinary = false;
 
   constructor(options: ConstructorParameters<typeof World>[0]) {
     super(options);
