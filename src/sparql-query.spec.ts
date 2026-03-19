@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { ToolContext } from "@opencode-ai/plugin";
-import { sparqlQuery, _io, buildComunicaArgs, stderrContainsError } from "./sparql-query";
+import { sparqlQuery, _io, buildComunicaArgs, stderrContainsError, classifySource, resolvePath, convertToFileUrl } from "./sparql-query";
 
 const mockExecFileAsync = vi.fn();
 const mockWriteFile = vi.fn();
@@ -523,5 +523,72 @@ describe("stderrContainsError", () => {
 
   it("should return false when stderr has no error-related content", () => {
     expect(stderrContainsError("Processing query...")).toBe(false);
+  });
+});
+
+describe("classifySource", () => {
+  it("should classify an https URL as a url source", () => {
+    const result = classifySource("https://query.wikidata.org/sparql");
+    expect(result).toEqual({ kind: "url", value: "https://query.wikidata.org/sparql" });
+  });
+
+  it("should classify an http URL as a url source", () => {
+    const result = classifySource("http://example.org/data.ttl");
+    expect(result).toEqual({ kind: "url", value: "http://example.org/data.ttl" });
+  });
+
+  it("should classify a relative file path as a file source", () => {
+    const result = classifySource("knowledge/people.ttl");
+    expect(result).toEqual({ kind: "file", value: "knowledge/people.ttl" });
+  });
+
+  it("should classify an absolute file path as a file source", () => {
+    const result = classifySource("/home/maya/datasets/people.ttl");
+    expect(result).toEqual({ kind: "file", value: "/home/maya/datasets/people.ttl" });
+  });
+
+  it("should classify a dot-relative path as a file source", () => {
+    const result = classifySource("./data/people.ttl");
+    expect(result).toEqual({ kind: "file", value: "./data/people.ttl" });
+  });
+
+  it("should classify a file:// URL as a url source", () => {
+    const result = classifySource("file:///home/maya/data.ttl");
+    expect(result).toEqual({ kind: "url", value: "file:///home/maya/data.ttl" });
+  });
+});
+
+describe("resolvePath", () => {
+  it("should resolve a relative path against the base directory", () => {
+    const source = { kind: "file" as const, value: "knowledge/people.ttl" };
+    const result = resolvePath(source, "/home/maya/project");
+    expect(result).toEqual({ kind: "file", value: "/home/maya/project/knowledge/people.ttl" });
+  });
+
+  it("should leave an absolute path unchanged", () => {
+    const source = { kind: "file" as const, value: "/home/maya/datasets/people.ttl" };
+    const result = resolvePath(source, "/home/maya/project");
+    expect(result).toEqual({ kind: "file", value: "/home/maya/datasets/people.ttl" });
+  });
+
+  it("should resolve a dot-relative path against the base directory", () => {
+    const source = { kind: "file" as const, value: "./data/people.ttl" };
+    const result = resolvePath(source, "/home/maya/project");
+    expect(result).toEqual({ kind: "file", value: "/home/maya/project/data/people.ttl" });
+  });
+});
+
+describe("convertToFileUrl", () => {
+  it("should convert an absolute path to a file:// URL", () => {
+    const source = { kind: "file" as const, value: "/home/maya/knowledge/people.ttl" };
+    const result = convertToFileUrl(source);
+    expect(result).toEqual({ kind: "url", value: "file:///home/maya/knowledge/people.ttl" });
+  });
+
+  it("should properly encode special characters in file paths", () => {
+    const source = { kind: "file" as const, value: "/home/maya/my data/file name.ttl" };
+    const result = convertToFileUrl(source);
+    expect(result.value).toContain("file:///home/maya/my%20data/file%20name.ttl");
+    expect(result.kind).toBe("url");
   });
 });

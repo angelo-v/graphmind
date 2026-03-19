@@ -1,9 +1,10 @@
 import { tool } from "@opencode-ai/plugin";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { writeFile, unlink } from "node:fs/promises";
-import { join } from "node:path";
+import { writeFile, unlink, access } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
+import { pathToFileURL } from "node:url";
 
 // Effect boundary: IO dependencies exposed for test interception.
 // Production code uses these; tests override them to inject mocks.
@@ -11,7 +12,51 @@ export const _io = {
   execFileAsync: promisify(execFile),
   writeFile,
   unlink,
+  access,
 };
+
+// --- Source classification types (discriminated union) ---
+
+type UrlSource = { readonly kind: "url"; readonly value: string };
+type FilePathSource = { readonly kind: "file"; readonly value: string };
+type ClassifiedSource = UrlSource | FilePathSource;
+
+export function classifySource(source: string): ClassifiedSource {
+  return URL.canParse(source)
+    ? { kind: "url", value: source }
+    : { kind: "file", value: source };
+}
+
+export function resolvePath(source: FilePathSource, baseDir: string): FilePathSource {
+  return { kind: "file", value: resolve(baseDir, source.value) };
+}
+
+export function convertToFileUrl(source: FilePathSource): UrlSource {
+  return { kind: "url", value: pathToFileURL(source.value).href };
+}
+
+async function validateFileExists(filePath: string): Promise<void> {
+  try {
+    await _io.access(filePath);
+  } catch {
+    throw new Error(`File not found: ${filePath}`);
+  }
+}
+
+async function processSources(sources: readonly string[], baseDir: string): Promise<string[]> {
+  const classified = sources.map(classifySource);
+  const resolved = classified.map(s =>
+    s.kind === "file" ? resolvePath(s, baseDir) : s
+  );
+  await Promise.all(
+    resolved.map(s =>
+      s.kind === "file" ? validateFileExists(s.value) : Promise.resolve()
+    )
+  );
+  return resolved.map(s =>
+    s.kind === "file" ? convertToFileUrl(s).value : s.value
+  );
+}
 
 interface ComunicaOptions {
   sources: string[];
@@ -56,7 +101,7 @@ export const sparqlQuery = tool({
         "The SPARQL query string to execute (SELECT, CONSTRUCT, ASK, or DESCRIBE)"
       ),
     sources: tool.schema
-      .array(tool.schema.string().url())
+      .array(tool.schema.string())
       .min(1)
       .describe(
         "One or more URLs to query over (e.g., SPARQL endpoints, RDF files, TPF servers)"
@@ -109,6 +154,9 @@ export const sparqlQuery = tool({
     } = args;
 
     try {
+      // Process sources: classify, resolve, validate, convert
+      const processedSources = await processSources(sources, context.directory);
+
       // Write query to a temporary file
       const queryFile = join(tmpdir(), `comunica-query-${Date.now()}.sparql`);
       await _io.writeFile(queryFile, query, "utf-8");
@@ -122,7 +170,7 @@ export const sparqlQuery = tool({
         );
 
         const execArgs = buildComunicaArgs({
-          sources, queryFile, outputFormat, baseIRI, lenient, httpTimeout, logLevel,
+          sources: processedSources, queryFile, outputFormat, baseIRI, lenient, httpTimeout, logLevel,
         });
 
         const { stdout, stderr } = await _io.execFileAsync(comunicaPath, execArgs, {
