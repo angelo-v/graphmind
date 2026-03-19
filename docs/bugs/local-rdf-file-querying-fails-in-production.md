@@ -11,7 +11,7 @@ swap hides the problem.
 
 ## Steps to Reproduce
 
-1. Install the plugin in a project (`npm install hippocampus`)
+1. Install the plugin in a project (`npm install graphmind`)
 2. Query any local RDF file:
    ```
    source: knowledge/people.ttl

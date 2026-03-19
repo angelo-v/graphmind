@@ -16,7 +16,7 @@
 ### US-QW-01: Core SPARQL Execution via Comunica CLI
 
 1. **Problem statement clear, domain language**: PASS -- "AI cannot use Comunica programmatically because OpenCode's runtime is missing the undici dependency"
-2. **User/persona with specific characteristics**: PASS -- Angelo Veltens, developer using OpenCode with Hippocampus plugin
+2. **User/persona with specific characteristics**: PASS -- Angelo Veltens, developer using OpenCode with Graphmind plugin
 3. **3+ domain examples with real data**: PASS -- 4 examples (DBpedia query, multiple sources, CSV format, CLI not found)
 4. **UAT in Given/When/Then (3-7 scenarios)**: PASS -- 5 scenarios
 5. **AC derived from UAT**: PASS -- 7 acceptance criteria derived from scenarios

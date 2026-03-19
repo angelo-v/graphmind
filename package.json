@@ -1,5 +1,5 @@
 {
-  "name": "hippocampus",
+  "name": "graphmind",
   "version": "0.1.0",
   "description": "Knowledge graphs as a long-term memory for your AI assistants",
   "keywords": [
@@ -13,7 +13,7 @@
   "license": "MIT",
   "author": {
     "name": "Angelo Veltens",
-    "email": "inbox+hippocampus@veltens.org",
+    "email": "inbox+graphmind@veltens.org",
     "url": "https://angelo.veltens.org/profile/card#me"
   },
   "type": "module",
@@ -62,12 +62,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/angelo-v/hippocampus.git"
+    "url": "https://github.com/angelo-v/graphmind.git"
   },
   "bugs": {
-    "url": "https://github.com/angelo-v/hippocampus/issues"
+    "url": "https://github.com/angelo-v/graphmind/issues"
   },
-  "homepage": "https://github.com/angelo-v/hippocampus#readme",
+  "homepage": "https://github.com/angelo-v/graphmind#readme",
   "dependencies": {
     "@comunica/query-sparql-file": "^5.1.3"
   }

@@ -4,7 +4,7 @@ Feature: Wikidata Factual Grounding
   So that I get accurate, grounded answers instead of hallucinations
 
   Background:
-    Given the Hippocampus plugin is installed in OpenCode
+    Given the Graphmind plugin is installed in OpenCode
     And the comunica-sparql CLI is available at node_modules/.bin/comunica-sparql
 
   # --- SPARQL Query Execution (sparql_query) ---

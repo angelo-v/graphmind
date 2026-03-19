@@ -6,7 +6,7 @@ Feature: Local file querying works with the production binary
 
   Background:
     Given the project directory is the repository root
-    And the Hippocampus plugin is configured in a project directory
+    And the Graphmind plugin is configured in a project directory
 
   Scenario: Query a local Turtle file using the production configuration
     Given a local Turtle file "tests/acceptance/query-local-rdf/fixtures/knowledge/people.ttl" exists in the project with content:

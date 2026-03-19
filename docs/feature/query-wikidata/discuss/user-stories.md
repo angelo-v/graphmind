@@ -10,7 +10,7 @@ Angelo is a developer whose AI assistant needs to query RDF knowledge graphs for
 
 ### Who
 
-- Developer | Using OpenCode with Hippocampus plugin | Wants grounded factual answers from knowledge graphs
+- Developer | Using OpenCode with Graphmind plugin | Wants grounded factual answers from knowledge graphs
 
 ### Solution
 
@@ -112,7 +112,7 @@ Angelo is a developer whose plugin creates temporary files in the OS temp direct
 
 ### Who
 
-- Developer | Running Hippocampus plugin in production | Wants no resource leaks from query execution
+- Developer | Running Graphmind plugin in production | Wants no resource leaks from query execution
 
 ### Solution
 
@@ -172,7 +172,7 @@ And the cleanup failure is silently ignored
 
 ### Outcome KPIs
 
-- **Who**: System (Hippocampus plugin runtime)
+- **Who**: System (Graphmind plugin runtime)
 - **Does what**: Cleans up all temporary query files
 - **By how much**: 0 orphaned temp files after any execution path
 - **Measured by**: Acceptance tests covering success, error, and cleanup-failure paths
@@ -513,7 +513,7 @@ Then the IRI is wrapped in quotes after the "-b" flag
 
 ### Outcome KPIs
 
-- **Who**: End users installing Hippocampus
+- **Who**: End users installing Graphmind
 - **Does what**: Plugin handles any valid URL without security issues
 - **By how much**: 0 command injection vectors in CLI command construction
 - **Measured by**: Acceptance tests with shell metacharacters in inputs

@@ -1,4 +1,4 @@
-# Problem Validation -- Hippocampus
+# Problem Validation -- Graphmind
 
 ## Discovery Status
 
@@ -17,7 +17,7 @@ non-users) before proceeding with confidence. The secondhand market signals
 evidence -- they are hearsay until confirmed through direct interviews.
 
 **Remediation required**: Conduct 4+ additional interviews with:
-- OpenCode users who do NOT use Hippocampus
+- OpenCode users who do NOT use Graphmind
 - Users of competing AI assistants (Cursor, Copilot, Aider)
 - At least 1 skeptic (someone who thinks AI memory is unnecessary)
 - At least 1 non-developer knowledge worker (to test broader audience hypothesis)
@@ -54,7 +54,7 @@ context window space.
 - Context loss happens "multiple times per week" -- frequency signal
 - Currently uses CLAUDE.md / project files -- existing workaround (commitment of effort)
 - Has tried markdown files in project, bmad, nwave -- multiple attempts to solve indicate real pain
-- Has built Hippocampus v0.1.0 (query tools) -- strongest commitment signal (built something)
+- Has built Graphmind v0.1.0 (query tools) -- strongest commitment signal (built something)
 
 ### Opinions (Weak -- needs validation)
 - "Knowledge workers generally" as target -- hypothesis, no evidence

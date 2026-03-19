@@ -5,7 +5,7 @@ Feature: Query local RDF files via SPARQL
   So that I can ground my answers in curated local knowledge
 
   Background:
-    Given the Hippocampus plugin is configured in a project directory
+    Given the Graphmind plugin is configured in a project directory
 
   # ==========================================================================
   # Walking Skeleton: AI passes a file path, it is resolved, validated,

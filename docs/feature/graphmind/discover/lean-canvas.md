@@ -1,4 +1,4 @@
-# Lean Canvas -- Hippocampus
+# Lean Canvas -- Graphmind
 
 ## Discovery Status
 
@@ -21,6 +21,7 @@
    workaround has clear structural limitations
 
 **Existing alternatives**:
+
 - CLAUDE.md / .cursorrules files (flat, manual, project-scoped)
 - Markdown files in project (unstructured, no retrieval)
 - Structured workflow tools (bmad, nwave -- not memory-specific)
@@ -42,12 +43,12 @@ recalling decisions across long-running projects with AI assistance.
 **One-line**: Your AI assistant remembers everything -- decisions, preferences,
 and facts -- across every session, structured as a queryable knowledge graph.
 
-**High-level concept**: "Long-term memory for AI" -- like how the hippocampus
-converts short-term memory to long-term memory in the human brain.
+**High-level concept**: "Long-term memory for AI" -- structured knowledge graph as the mind's persistent store.
 
 ### 4. Solution
 
 **v1 (Minimum Viable):**
+
 - `memory_store` tool: AI stores decisions and knowledge as structured triples
 - `memory_recall` tool: AI retrieves relevant past knowledge at session start
 - Local file storage (Turtle/N-Triples), no server required
@@ -55,6 +56,7 @@ converts short-term memory to long-term memory in the human brain.
 - Project-scoped by default
 
 **Existing (v0.1.0):**
+
 - `sparql_query` tool: Generic SPARQL over any RDF source
 - `wikidata_query` tool: Factual grounding via Wikidata
 
@@ -71,6 +73,7 @@ converts short-term memory to long-term memory in the human brain.
 **Current model**: Open source (MIT), no revenue.
 
 **Potential future models** (all unvalidated):
+
 - Hosted Solid pod storage (SaaS for cross-device sync)
 - Enterprise features (team knowledge sharing, access control)
 - Consulting/support for organizations adopting structured AI memory
@@ -91,15 +94,16 @@ for v1. This is an exploration/reputation-driven project.
 
 **Pirate metrics (AARRR) adapted for open-source plugin:**
 
-| Metric | Measure | Target (6 months) |
-|--------|---------|-------------------|
-| Acquisition | npm installs per week | 50+ |
-| Activation | Users who store 1+ memory | 30% of installs |
-| Retention | Users active after 30 days | 20% of activated |
-| Referral | GitHub stars, mentions | 100+ stars |
-| Revenue | N/A (open source) | -- |
+| Metric      | Measure                    | Target (6 months) |
+| ----------- | -------------------------- | ----------------- |
+| Acquisition | npm installs per week      | 50+               |
+| Activation  | Users who store 1+ memory  | 30% of installs   |
+| Retention   | Users active after 30 days | 20% of activated  |
+| Referral    | GitHub stars, mentions     | 100+ stars        |
+| Revenue     | N/A (open source)          | --                |
 
 **Discovery-specific metrics:**
+
 - Memory recall accuracy (does AI retrieve correct knowledge?)
 - Token savings vs CLAUDE.md approach
 - Time saved re-establishing context per session
@@ -110,7 +114,7 @@ for v1. This is an exploration/reputation-driven project.
 - First mover in "knowledge graph as AI memory" space for OpenCode
 - Open standards (RDF/Linked Data) enable interoperability that proprietary
   solutions cannot match
-- Name "Hippocampus" perfectly communicates the concept
+- Name "Graphmind" communicates the concept (knowledge graph + AI mind)
 
 **Honest assessment**: Unfair advantage is weak. The RDF expertise is real but
 the approach could be replicated. The real moat, if one develops, would be
@@ -120,26 +124,26 @@ network effects from shared knowledge schemas or a plugin ecosystem.
 
 ### 1. Value Risk: Will users want this?
 
-| Signal | Status |
-|--------|--------|
-| Problem frequency (multiple times/week) | Partially validated (1 user) |
-| Existing workarounds in use | Yes (CLAUDE.md, markdown files) |
-| User-stated success criterion | "Persist and recall decisions" |
-| Willingness to switch | Unknown -- no switching cost data |
-| Secondhand market signal | Others reportedly complain |
+| Signal                                  | Status                            |
+| --------------------------------------- | --------------------------------- |
+| Problem frequency (multiple times/week) | Partially validated (1 user)      |
+| Existing workarounds in use             | Yes (CLAUDE.md, markdown files)   |
+| User-stated success criterion           | "Persist and recall decisions"    |
+| Willingness to switch                   | Unknown -- no switching cost data |
+| Secondhand market signal                | Others reportedly complain        |
 
 **Value risk level**: MEDIUM-HIGH. Strong signal from 1 user, but no evidence
 from others. The problem is real; whether THIS solution is valued is untested.
 
 ### 2. Usability Risk: Can users figure it out?
 
-| Signal | Status |
-|--------|--------|
-| RDF complexity hidden from user | Designed but not tested |
-| Tool interface simplicity | Proposed (store/recall) but not built |
-| LLM SPARQL generation reliability | Untested |
-| Installation friction | Low (npm plugin, auto-install) |
-| Learning curve | Unknown |
+| Signal                            | Status                                |
+| --------------------------------- | ------------------------------------- |
+| RDF complexity hidden from user   | Designed but not tested               |
+| Tool interface simplicity         | Proposed (store/recall) but not built |
+| LLM SPARQL generation reliability | Untested                              |
+| Installation friction             | Low (npm plugin, auto-install)        |
+| Learning curve                    | Unknown                               |
 
 **Usability risk level**: HIGH. RDF has a long history of being too complex for
 mainstream adoption. The entire bet is that hiding RDF behind simple tools
@@ -147,27 +151,27 @@ makes it accessible. This is untested.
 
 ### 3. Feasibility Risk: Can we build this?
 
-| Signal | Status |
-|--------|--------|
-| Core query infrastructure | Built (Comunica, SPARQL tools) |
-| RDF read capability | Working (v0.1.0) |
-| RDF write capability | Not built |
-| LLM-to-SPARQL translation | Untested |
-| Local RDF storage | Straightforward (file-based Turtle) |
-| Cross-project knowledge | Architecture needed |
+| Signal                    | Status                              |
+| ------------------------- | ----------------------------------- |
+| Core query infrastructure | Built (Comunica, SPARQL tools)      |
+| RDF read capability       | Working (v0.1.0)                    |
+| RDF write capability      | Not built                           |
+| LLM-to-SPARQL translation | Untested                            |
+| Local RDF storage         | Straightforward (file-based Turtle) |
+| Cross-project knowledge   | Architecture needed                 |
 
 **Feasibility risk level**: LOW-MEDIUM. The creator has the expertise. Core
 tech stack works. Write capability and LLM query generation are the unknowns.
 
 ### 4. Viability Risk: Is this sustainable?
 
-| Signal | Status |
-|--------|--------|
-| Business model | None (open source, no revenue) |
-| Solo maintainer sustainability | Risk -- bus factor of 1 |
-| Market size | Unknown -- AI assistant memory is emerging |
-| Competitive landscape | Emerging (mem0, Zep, etc. for other platforms) |
-| Community interest | Unknown -- no public launch yet |
+| Signal                         | Status                                         |
+| ------------------------------ | ---------------------------------------------- |
+| Business model                 | None (open source, no revenue)                 |
+| Solo maintainer sustainability | Risk -- bus factor of 1                        |
+| Market size                    | Unknown -- AI assistant memory is emerging     |
+| Competitive landscape          | Emerging (mem0, Zep, etc. for other platforms) |
+| Community interest             | Unknown -- no public launch yet                |
 
 **Viability risk level**: MEDIUM. No business model needed short-term (hobby/
 exploration project), but long-term sustainability requires community adoption
@@ -207,6 +211,7 @@ to commit to a full product build.
    signals. If validated, proceed to full v1 build. If not, pivot or kill.
 
 **Do NOT do yet**:
+
 - Cross-project knowledge sharing (OPP-1d) -- validate single-project first
 - Solid pod integration -- explicitly deprioritized
 - Target "knowledge workers generally" -- validate with developers first

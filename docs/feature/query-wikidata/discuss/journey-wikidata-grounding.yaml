@@ -13,7 +13,7 @@ journey:
 
   persona:
     name: Angelo Veltens
-    role: Developer using OpenCode with Hippocampus plugin
+    role: Developer using OpenCode with Graphmind plugin
     context: Writing code, needs factual information grounded in real data
     motivation: Get accurate answers instead of hallucinated facts
 

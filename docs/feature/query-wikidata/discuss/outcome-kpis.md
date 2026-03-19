@@ -22,7 +22,7 @@
 
 | Dimension | Value |
 |-----------|-------|
-| Who | System (Hippocampus plugin runtime) |
+| Who | System (Graphmind plugin runtime) |
 | Does what | Cleans up all temporary query files |
 | By how much | 0 orphaned temp files after any execution path |
 | Measured by | Acceptance tests covering success, error, and cleanup-failure paths (4 scenarios) |
@@ -62,7 +62,7 @@
 
 | Dimension | Value |
 |-----------|-------|
-| Who | End users installing Hippocampus |
+| Who | End users installing Graphmind |
 | Does what | Plugin handles any valid URL without unintended shell behavior |
 | By how much | 0 command injection vectors in CLI command construction |
 | Measured by | Acceptance tests with shell metacharacters in inputs (4 scenarios) |

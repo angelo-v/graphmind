@@ -1,4 +1,4 @@
-# DISCOVER Decisions -- hippocampus
+# DISCOVER Decisions -- graphmind
 
 ## Key Decisions
 

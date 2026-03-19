@@ -1,10 +1,10 @@
 Feature: Hardening -- reliable temp file cleanup and safe command construction
-  As a developer publishing the Hippocampus plugin
+  As a developer publishing the Graphmind plugin
   I want temp files reliably cleaned up and CLI arguments safely constructed
   So that the plugin does not leak resources or mishandle untrusted input
 
   Background:
-    Given the Hippocampus plugin is configured in a project directory
+    Given the Graphmind plugin is configured in a project directory
 
   # --- US-QW-01: Core SPARQL execution (continued) ---
 

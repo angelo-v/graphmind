@@ -5,7 +5,7 @@ Feature: Core SPARQL querying and Wikidata convenience
   So that I can ground my answers in verified knowledge graph data
 
   Background:
-    Given the Hippocampus plugin is configured in a project directory
+    Given the Graphmind plugin is configured in a project directory
 
   # --- Walking Skeleton 1: sparql_query executes a query and returns results (US-QW-01) ---
 

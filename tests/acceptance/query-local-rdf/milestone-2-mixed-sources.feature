@@ -4,7 +4,7 @@ Feature: Mixed sources -- local files and remote URLs in one query
   So that I can federate across local and remote knowledge for richer answers
 
   Background:
-    Given the Hippocampus plugin is configured in a project directory
+    Given the Graphmind plugin is configured in a project directory
 
   # ==========================================================================
   # US-LR-05: Mixed sources (local files + remote URLs)

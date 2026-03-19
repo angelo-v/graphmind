@@ -10,7 +10,7 @@ Maya is a developer whose AI assistant has knowledge stored in local Turtle file
 
 ### Who
 
-- Developer | Using OpenCode with Hippocampus plugin | Wants to query local RDF files for grounded answers
+- Developer | Using OpenCode with Graphmind plugin | Wants to query local RDF files for grounded answers
 
 ### Solution
 
@@ -80,11 +80,11 @@ Then the tool does not reject the source with a validation error
 
 ### Problem
 
-Maya is a developer whose AI assistant needs to query local RDF files but would have to construct full absolute paths like `/home/maya/development/hippocampus/knowledge/project.ttl`. Absolute paths are brittle (change per machine, per checkout), verbose (waste tokens), and require the AI to know the project root. The AI should be able to say `knowledge/project.ttl` and have the tool resolve it.
+Maya is a developer whose AI assistant needs to query local RDF files but would have to construct full absolute paths like `/home/maya/development/graphmind/knowledge/project.ttl`. Absolute paths are brittle (change per machine, per checkout), verbose (waste tokens), and require the AI to know the project root. The AI should be able to say `knowledge/project.ttl` and have the tool resolve it.
 
 ### Who
 
-- Developer | Using OpenCode with Hippocampus plugin | Wants to use short, portable file paths
+- Developer | Using OpenCode with Graphmind plugin | Wants to use short, portable file paths
 
 ### Solution
 
@@ -94,11 +94,11 @@ The sparql_query tool resolves relative file paths against `context.directory` (
 
 #### 1: Simple Relative Path -- Happy Path
 
-Maya's AI passes `knowledge/project.ttl` as a source. The project directory is `/home/maya/development/hippocampus`. The tool resolves the path to `/home/maya/development/hippocampus/knowledge/project.ttl`.
+Maya's AI passes `knowledge/project.ttl` as a source. The project directory is `/home/maya/development/graphmind`. The tool resolves the path to `/home/maya/development/graphmind/knowledge/project.ttl`.
 
 #### 2: Dot-Relative Path
 
-Maya's AI passes `./data/people.ttl` as a source. The project directory is `/home/maya/development/hippocampus`. The tool resolves to `/home/maya/development/hippocampus/data/people.ttl`.
+Maya's AI passes `./data/people.ttl` as a source. The project directory is `/home/maya/development/graphmind`. The tool resolves to `/home/maya/development/graphmind/data/people.ttl`.
 
 #### 3: Absolute Path Unchanged
 
@@ -108,17 +108,17 @@ Maya's AI passes `/home/maya/datasets/imported.ttl` as a source. The tool detect
 
 #### Scenario: Resolve a simple relative path
 
-Given Maya's project directory is "/home/maya/development/hippocampus"
+Given Maya's project directory is "/home/maya/development/graphmind"
 And the source is "knowledge/project.ttl"
 When sparql_query processes the source
-Then the path is resolved to "/home/maya/development/hippocampus/knowledge/project.ttl"
+Then the path is resolved to "/home/maya/development/graphmind/knowledge/project.ttl"
 
 #### Scenario: Resolve a dot-relative path
 
-Given Maya's project directory is "/home/maya/development/hippocampus"
+Given Maya's project directory is "/home/maya/development/graphmind"
 And the source is "./data/people.ttl"
 When sparql_query processes the source
-Then the path is resolved to "/home/maya/development/hippocampus/data/people.ttl"
+Then the path is resolved to "/home/maya/development/graphmind/data/people.ttl"
 
 #### Scenario: Leave absolute paths unchanged
 
@@ -128,11 +128,11 @@ Then the path remains "/home/maya/datasets/imported.ttl"
 
 #### Scenario: Resolve against context.directory not process.cwd()
 
-Given Maya's project directory (context.directory) is "/home/maya/development/hippocampus"
+Given Maya's project directory (context.directory) is "/home/maya/development/graphmind"
 And the process cwd is "/tmp"
 And the source is "knowledge/project.ttl"
 When sparql_query processes the source
-Then the path is resolved to "/home/maya/development/hippocampus/knowledge/project.ttl"
+Then the path is resolved to "/home/maya/development/graphmind/knowledge/project.ttl"
 
 ### Acceptance Criteria
 
@@ -175,7 +175,7 @@ The sparql_query tool checks that each file path source exists on disk before ca
 
 #### 1: Missing File -- Clear Error
 
-Maya's AI passes `knowledge/decisions.ttl` but the file was renamed to `knowledge/architectural-decisions.ttl`. The tool resolves the path to `/home/maya/development/hippocampus/knowledge/decisions.ttl`, checks the filesystem, finds no file, and returns: "File not found: /home/maya/development/hippocampus/knowledge/decisions.ttl". The AI tells Maya the file was not found.
+Maya's AI passes `knowledge/decisions.ttl` but the file was renamed to `knowledge/architectural-decisions.ttl`. The tool resolves the path to `/home/maya/development/graphmind/knowledge/decisions.ttl`, checks the filesystem, finds no file, and returns: "File not found: /home/maya/development/graphmind/knowledge/decisions.ttl". The AI tells Maya the file was not found.
 
 #### 2: File Exists -- No Error
 
@@ -190,10 +190,10 @@ Maya's AI passes two sources: `knowledge/project.ttl` (exists) and `knowledge/mi
 #### Scenario: Clear error for missing file
 
 Given Maya's AI passes source "knowledge/decisions.ttl"
-And no file exists at the resolved path "/home/maya/development/hippocampus/knowledge/decisions.ttl"
+And no file exists at the resolved path "/home/maya/development/graphmind/knowledge/decisions.ttl"
 When sparql_query processes the source
 Then the tool returns an error containing "File not found"
-And the error message contains "/home/maya/development/hippocampus/knowledge/decisions.ttl"
+And the error message contains "/home/maya/development/graphmind/knowledge/decisions.ttl"
 And Comunica CLI is not invoked
 
 #### Scenario: No error for existing file
@@ -247,7 +247,7 @@ And the URL is passed directly to Comunica
 
 ### Problem
 
-Maya is a developer whose AI assistant has a local Turtle file and wants to query it. Comunica requires file:// URLs to read local files, but the AI naturally provides file system paths like `knowledge/project.ttl`. Without automatic conversion, the AI would need to manually construct `file:///home/maya/development/hippocampus/knowledge/project.ttl` -- a detail it should not need to know about.
+Maya is a developer whose AI assistant has a local Turtle file and wants to query it. Comunica requires file:// URLs to read local files, but the AI naturally provides file system paths like `knowledge/project.ttl`. Without automatic conversion, the AI would need to manually construct `file:///home/maya/development/graphmind/knowledge/project.ttl` -- a detail it should not need to know about.
 
 ### Who
 
@@ -265,7 +265,7 @@ Maya's AI passes `/home/maya/knowledge/people.ttl` (after resolution). The tool 
 
 #### 2: Resolved Relative Path Converted
 
-Maya's AI passes `knowledge/project.ttl`. After resolution to `/home/maya/development/hippocampus/knowledge/project.ttl`, the tool converts it to `file:///home/maya/development/hippocampus/knowledge/project.ttl`.
+Maya's AI passes `knowledge/project.ttl`. After resolution to `/home/maya/development/graphmind/knowledge/project.ttl`, the tool converts it to `file:///home/maya/development/graphmind/knowledge/project.ttl`.
 
 #### 3: URL Source Passed Through Unchanged
 
@@ -282,11 +282,11 @@ Then the CLI receives "file:///home/maya/knowledge/people.ttl" as the source
 
 #### Scenario: Convert resolved relative path to file:// URL
 
-Given Maya's project directory is "/home/maya/development/hippocampus"
+Given Maya's project directory is "/home/maya/development/graphmind"
 And the AI passes source "knowledge/project.ttl"
 And the file exists at the resolved path
 When sparql_query passes the source to Comunica
-Then the CLI receives "file:///home/maya/development/hippocampus/knowledge/project.ttl" as the source
+Then the CLI receives "file:///home/maya/development/graphmind/knowledge/project.ttl" as the source
 
 #### Scenario: URL source passed through without conversion
 
@@ -297,10 +297,10 @@ Then the CLI receives "https://query.wikidata.org/sparql" unchanged
 #### Scenario: Comunica successfully queries a local file via file:// URL
 
 Given Maya has a Turtle file at "/home/maya/knowledge/people.ttl" containing:
-  """
-  @prefix foaf: <http://xmlns.com/foaf/0.1/> .
-  <http://example.org/maya> foaf:name "Maya Chen" .
-  """
+"""
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+<http://example.org/maya> foaf:name "Maya Chen" .
+"""
 And a SPARQL query "PREFIX foaf: <http://xmlns.com/foaf/0.1/> SELECT ?name WHERE { ?s foaf:name ?name }"
 When the AI calls sparql_query with the query and source "/home/maya/knowledge/people.ttl"
 Then the tool returns results containing "Maya Chen"
@@ -361,9 +361,9 @@ Maya's AI passes `sources: ["knowledge/people.ttl", "knowledge/missing.ttl", "ht
 #### Scenario: Combine local file and remote URL
 
 Given Maya's AI passes sources:
-  | source                                     |
-  | knowledge/project.ttl                      |
-  | https://fragments.dbpedia.org/2016-04/en   |
+| source |
+| knowledge/project.ttl |
+| https://fragments.dbpedia.org/2016-04/en |
 And the local file exists
 When sparql_query passes sources to Comunica
 Then the CLI receives "file:///home/maya/.../knowledge/project.ttl" and "https://fragments.dbpedia.org/2016-04/en"
@@ -371,9 +371,9 @@ Then the CLI receives "file:///home/maya/.../knowledge/project.ttl" and "https:/
 #### Scenario: Combine multiple local files
 
 Given Maya's AI passes sources:
-  | source                    |
-  | knowledge/people.ttl      |
-  | knowledge/projects.ttl    |
+| source |
+| knowledge/people.ttl |
+| knowledge/projects.ttl |
 And both files exist
 When sparql_query passes sources to Comunica
 Then the CLI receives two file:// URLs
@@ -381,10 +381,10 @@ Then the CLI receives two file:// URLs
 #### Scenario: Mixed sources with one missing file fails fast
 
 Given Maya's AI passes sources:
-  | source                                     |
-  | knowledge/people.ttl                       |
-  | knowledge/missing.ttl                      |
-  | https://query.wikidata.org/sparql          |
+| source |
+| knowledge/people.ttl |
+| knowledge/missing.ttl |
+| https://query.wikidata.org/sparql |
 And "knowledge/people.ttl" exists but "knowledge/missing.ttl" does not
 When sparql_query processes the sources
 Then the tool returns an error containing "File not found"

@@ -2,29 +2,29 @@
 
 ## Traceability Matrix
 
-| Story | Scenario | AC | Status |
-|-------|----------|-----|--------|
-| US-LR-01 | File path accepted | AC-01-1 | Pending |
-| US-LR-01 | URL still accepted | AC-01-2 | Pending |
-| US-LR-01 | Absolute path accepted | AC-01-3 | Pending |
-| US-LR-01 | Min(1) preserved | AC-01-4 | Pending |
-| US-LR-02 | Simple relative path | AC-02-1 | Pending |
-| US-LR-02 | Dot-relative path | AC-02-2 | Pending |
-| US-LR-02 | Absolute path unchanged | AC-02-3 | Pending |
-| US-LR-02 | Uses context.directory | AC-02-4 | Pending |
-| US-LR-03 | Missing file clear error | AC-03-1 | Pending |
-| US-LR-03 | Existing file passes | AC-03-2 | Pending |
+| Story    | Scenario                    | AC      | Status  |
+| -------- | --------------------------- | ------- | ------- |
+| US-LR-01 | File path accepted          | AC-01-1 | Pending |
+| US-LR-01 | URL still accepted          | AC-01-2 | Pending |
+| US-LR-01 | Absolute path accepted      | AC-01-3 | Pending |
+| US-LR-01 | Min(1) preserved            | AC-01-4 | Pending |
+| US-LR-02 | Simple relative path        | AC-02-1 | Pending |
+| US-LR-02 | Dot-relative path           | AC-02-2 | Pending |
+| US-LR-02 | Absolute path unchanged     | AC-02-3 | Pending |
+| US-LR-02 | Uses context.directory      | AC-02-4 | Pending |
+| US-LR-03 | Missing file clear error    | AC-03-1 | Pending |
+| US-LR-03 | Existing file passes        | AC-03-2 | Pending |
 | US-LR-03 | Error identifies which file | AC-03-3 | Pending |
-| US-LR-03 | URLs not file-validated | AC-03-4 | Pending |
-| US-LR-03 | No Comunica on missing | AC-03-5 | Pending |
-| US-LR-04 | File path to file:// URL | AC-04-1 | Pending |
-| US-LR-04 | Resolved path converted | AC-04-2 | Pending |
-| US-LR-04 | URL passed through | AC-04-3 | Pending |
-| US-LR-04 | Comunica reads local file | AC-04-4 | Pending |
-| US-LR-05 | Local + remote combined | AC-05-1 | Pending |
-| US-LR-05 | Multiple local files | AC-05-2 | Pending |
-| US-LR-05 | Missing file in mixed set | AC-05-3 | Pending |
-| US-LR-05 | Source order preserved | AC-05-4 | Pending |
+| US-LR-03 | URLs not file-validated     | AC-03-4 | Pending |
+| US-LR-03 | No Comunica on missing      | AC-03-5 | Pending |
+| US-LR-04 | File path to file:// URL    | AC-04-1 | Pending |
+| US-LR-04 | Resolved path converted     | AC-04-2 | Pending |
+| US-LR-04 | URL passed through          | AC-04-3 | Pending |
+| US-LR-04 | Comunica reads local file   | AC-04-4 | Pending |
+| US-LR-05 | Local + remote combined     | AC-05-1 | Pending |
+| US-LR-05 | Multiple local files        | AC-05-2 | Pending |
+| US-LR-05 | Missing file in mixed set   | AC-05-3 | Pending |
+| US-LR-05 | Source order preserved      | AC-05-4 | Pending |
 
 ## Detailed Acceptance Criteria
 
@@ -40,9 +40,9 @@
 
 ### US-LR-02: Resolve Relative Paths
 
-**AC-02-1**: Given context.directory is "/home/maya/development/hippocampus" and source is "knowledge/project.ttl", when sparql_query processes the source, then the path is resolved to "/home/maya/development/hippocampus/knowledge/project.ttl".
+**AC-02-1**: Given context.directory is "/home/maya/development/graphmind" and source is "knowledge/project.ttl", when sparql_query processes the source, then the path is resolved to "/home/maya/development/graphmind/knowledge/project.ttl".
 
-**AC-02-2**: Given context.directory is "/home/maya/development/hippocampus" and source is "./data/people.ttl", when sparql_query processes the source, then the path is resolved to "/home/maya/development/hippocampus/data/people.ttl".
+**AC-02-2**: Given context.directory is "/home/maya/development/graphmind" and source is "./data/people.ttl", when sparql_query processes the source, then the path is resolved to "/home/maya/development/graphmind/data/people.ttl".
 
 **AC-02-3**: Given source is "/home/maya/datasets/imported.ttl", when sparql_query processes the source, then the path remains "/home/maya/datasets/imported.ttl" (absolute, unchanged).
 
@@ -64,7 +64,7 @@
 
 **AC-04-1**: Given a resolved file path "/home/maya/knowledge/people.ttl", when sparql_query passes it to Comunica, then the CLI receives "file:///home/maya/knowledge/people.ttl".
 
-**AC-04-2**: Given a relative path "knowledge/project.ttl" resolved to "/home/maya/development/hippocampus/knowledge/project.ttl", when sparql_query passes it to Comunica, then the CLI receives "file:///home/maya/development/hippocampus/knowledge/project.ttl".
+**AC-04-2**: Given a relative path "knowledge/project.ttl" resolved to "/home/maya/development/graphmind/knowledge/project.ttl", when sparql_query passes it to Comunica, then the CLI receives "file:///home/maya/development/graphmind/knowledge/project.ttl".
 
 **AC-04-3**: Given a URL source "https://query.wikidata.org/sparql", when sparql_query passes it to Comunica, then the CLI receives "https://query.wikidata.org/sparql" unchanged.
 

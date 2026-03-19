@@ -4,7 +4,7 @@
 
 **Trigger**: AI needs to answer a question using knowledge stored in local RDF files
 **Outcome**: AI queries local files via SPARQL through the existing sparql_query tool and returns grounded answers from curated knowledge
-**Persona**: Maya Chen, developer using Hippocampus plugin with OpenCode
+**Persona**: Maya Chen, developer using Graphmind plugin with OpenCode
 
 ## Journey Flow
 
@@ -94,10 +94,10 @@ sparql_query
   +-- Receives source "knowledge/decisions.ttl"
   +-- Detects it is a file path (not a URL)
   +-- Resolves relative path against context.directory:
-  |     "/home/maya/development/hippocampus/knowledge/decisions.ttl"
+  |     "/home/maya/development/graphmind/knowledge/decisions.ttl"
   +-- Pre-validates file exists on disk
   +-- Converts to file:// URL:
-  |     "file:///home/maya/development/hippocampus/knowledge/decisions.ttl"
+  |     "file:///home/maya/development/graphmind/knowledge/decisions.ttl"
   +-- Writes query to temp file in OS tmpdir
   +-- Executes: comunica-sparql "file:///home/.../decisions.ttl" -f <queryfile>
   +-- Reads stdout as result
@@ -117,7 +117,9 @@ The query returns structured data from the local file:
     "bindings": [
       {
         "format": { "value": "JSON-LD" },
-        "rationale": { "value": "Human-readable, widely supported, aligns with REST API responses" }
+        "rationale": {
+          "value": "Human-readable, widely supported, aligns with REST API responses"
+        }
       }
     ]
   }
@@ -138,7 +140,7 @@ AI: According to our project knowledge graph, we decided to use JSON-LD for
 
 ```
 Step 4 fails --> sparql_query detects file does not exist at resolved path
-  --> Returns clear error: "File not found: /home/maya/development/hippocampus/knowledge/missing.ttl"
+  --> Returns clear error: "File not found: /home/maya/development/graphmind/knowledge/missing.ttl"
   --> AI can report the issue or try a different path
   --> No Comunica invocation occurs (fast fail)
 ```
@@ -178,11 +180,11 @@ Step 4 fails --> sparql_query exec fails (binary missing)
 
 ## Integration Points
 
-| Point | Source | Target | Data Flow |
-|-------|--------|--------|-----------|
-| IP-1 | AI Agent | sparql_query | SPARQL string + file path(s) in sources + options |
-| IP-2 | sparql_query | Path resolution | Resolve relative paths against context.directory |
-| IP-3 | sparql_query | Filesystem (validation) | Check file existence before execution |
-| IP-4 | sparql_query | URL conversion | Convert file paths to file:// URLs |
-| IP-5 | sparql_query | Filesystem (tmpdir) | Query file write/cleanup |
-| IP-6 | sparql_query | Comunica CLI | execFile with file:// URL as source |
+| Point | Source       | Target                  | Data Flow                                         |
+| ----- | ------------ | ----------------------- | ------------------------------------------------- |
+| IP-1  | AI Agent     | sparql_query            | SPARQL string + file path(s) in sources + options |
+| IP-2  | sparql_query | Path resolution         | Resolve relative paths against context.directory  |
+| IP-3  | sparql_query | Filesystem (validation) | Check file existence before execution             |
+| IP-4  | sparql_query | URL conversion          | Convert file paths to file:// URLs                |
+| IP-5  | sparql_query | Filesystem (tmpdir)     | Query file write/cleanup                          |
+| IP-6  | sparql_query | Comunica CLI            | execFile with file:// URL as source               |

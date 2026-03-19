@@ -1,4 +1,4 @@
-# Hippocampus
+# Graphmind
 
 Knowledge graphs as a long-term memory for your AI assistants. An OpenCode plugin providing RDF/Linked Data querying capabilities.
 

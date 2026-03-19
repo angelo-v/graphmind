@@ -1,4 +1,4 @@
-# hippocampus
+# graphmind
 
 Knowledge graphs as a long-term memory for your AI assistants
 
@@ -11,7 +11,7 @@ Add the plugin to your OpenCode configuration:
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugin": ["hippocampus"]
+  "plugin": ["graphmind"]
 }
 ```
 

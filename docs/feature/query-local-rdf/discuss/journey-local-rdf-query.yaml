@@ -13,7 +13,7 @@ journey:
 
   persona:
     name: Maya Chen
-    role: Developer using OpenCode with Hippocampus plugin
+    role: Developer using OpenCode with Graphmind plugin
     context: Working on project, needs to recall stored decisions, domain facts, or imported datasets
     motivation: Get accurate answers grounded in local curated knowledge instead of hallucinated facts
 

@@ -28,7 +28,7 @@ interface SharedWorld {
 // =============================================================================
 
 Given(
-  "the Hippocampus plugin is configured in a project directory",
+  "the Graphmind plugin is configured in a project directory",
   function (this: SharedWorld) {
     expect(this.toolContext.directory).toBe(this.projectDirectory);
   }

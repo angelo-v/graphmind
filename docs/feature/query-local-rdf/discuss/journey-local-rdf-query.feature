@@ -4,7 +4,7 @@ Feature: Local RDF File Query via sparql_query
   So that I get accurate, grounded answers from my curated knowledge instead of hallucinations
 
   Background:
-    Given the Hippocampus plugin is installed in OpenCode
+    Given the Graphmind plugin is installed in OpenCode
     And the comunica-sparql CLI is available at node_modules/.bin/comunica-sparql
 
   # --- Accept Local File Paths in Sources ---
@@ -38,18 +38,18 @@ Feature: Local RDF File Query via sparql_query
   # --- Relative Path Resolution ---
 
   Scenario: Resolve a relative file path against the project directory
-    Given Maya's project directory is "/home/maya/development/hippocampus"
-    And a Turtle file exists at "/home/maya/development/hippocampus/knowledge/project.ttl"
+    Given Maya's project directory is "/home/maya/development/graphmind"
+    And a Turtle file exists at "/home/maya/development/graphmind/knowledge/project.ttl"
     And a SPARQL query "SELECT ?decision WHERE { ?s a <http://example.org/ns#Decision> ; <http://example.org/ns#label> ?decision }"
     When the AI calls sparql_query with the query and source "knowledge/project.ttl"
-    Then the relative path is resolved to "/home/maya/development/hippocampus/knowledge/project.ttl"
-    And the source is converted to "file:///home/maya/development/hippocampus/knowledge/project.ttl" for Comunica
+    Then the relative path is resolved to "/home/maya/development/graphmind/knowledge/project.ttl"
+    And the source is converted to "file:///home/maya/development/graphmind/knowledge/project.ttl" for Comunica
 
   Scenario: Resolve a dot-relative file path
-    Given Maya's project directory is "/home/maya/development/hippocampus"
-    And a Turtle file exists at "/home/maya/development/hippocampus/data/people.ttl"
+    Given Maya's project directory is "/home/maya/development/graphmind"
+    And a Turtle file exists at "/home/maya/development/graphmind/data/people.ttl"
     When the AI calls sparql_query with the query and source "./data/people.ttl"
-    Then the relative path is resolved to "/home/maya/development/hippocampus/data/people.ttl"
+    Then the relative path is resolved to "/home/maya/development/graphmind/data/people.ttl"
 
   # --- File Existence Pre-Validation ---
 
@@ -61,8 +61,8 @@ Feature: Local RDF File Query via sparql_query
     And Comunica CLI is not invoked
 
   Scenario: Return clear error when relative path resolves to missing file
-    Given Maya's project directory is "/home/maya/development/hippocampus"
-    And no file exists at "/home/maya/development/hippocampus/knowledge/nonexistent.ttl"
+    Given Maya's project directory is "/home/maya/development/graphmind"
+    And no file exists at "/home/maya/development/graphmind/knowledge/nonexistent.ttl"
     When the AI calls sparql_query with source "knowledge/nonexistent.ttl"
     Then the tool returns an error containing "File not found"
     And the error message contains the resolved path

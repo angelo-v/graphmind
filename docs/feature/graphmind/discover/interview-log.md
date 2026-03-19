@@ -1,4 +1,4 @@
-# Interview Log -- Hippocampus Discovery
+# Interview Log -- Graphmind Discovery
 
 ## Discovery Status
 
@@ -13,7 +13,7 @@
 
 - **Date**: 2026-03-16
 - **Role**: Solo developer, semantic web background, OpenCode user
-- **Relationship to product**: Creator of Hippocampus
+- **Relationship to product**: Creator of Graphmind
 - **Bias risk**: HIGH -- creator interviewing themselves. Responses treated as strong behavior signals but insufficient for validation alone.
 
 ### Round 1: Core Problem Exploration
@@ -48,7 +48,7 @@
 **Strong signals (past behavior)**:
 - Context loss frequency is high (multiple times/week) -- real, recurring pain
 - Has tried multiple workarounds (CLAUDE.md, markdown files, bmad, nwave) -- commitment signals
-- Built Hippocampus v0.1.0 -- strongest possible commitment signal (invested development time)
+- Built Graphmind v0.1.0 -- strongest possible commitment signal (invested development time)
 - Can articulate specific limitations of current approach (3 concrete issues with CLAUDE.md)
 
 **Moderate signals (secondhand / opinion)**:
@@ -79,7 +79,7 @@ To pass G1 (5+ interviews, >60% confirmation), 4 additional interviews are requi
 
 | # | Target Profile | Purpose |
 |---|---------------|---------|
-| 2 | OpenCode user (not Hippocampus creator) | Validate problem without creator bias |
+| 2 | OpenCode user (not Graphmind creator) | Validate problem without creator bias |
 | 3 | User of competing AI assistant (Cursor, Copilot, Aider) | Test if problem is tool-specific or universal |
 | 4 | Skeptic (developer who thinks AI memory is unnecessary) | Stress-test assumptions |
 | 5 | Non-developer knowledge worker | Test "knowledge workers generally" hypothesis (A8) |

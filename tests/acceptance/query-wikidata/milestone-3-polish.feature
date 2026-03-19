@@ -4,7 +4,7 @@ Feature: Polish -- Wikidata convenience defaults and prefix edge cases
   So that simple queries work out of the box and customization is available when needed
 
   Background:
-    Given the Hippocampus plugin is configured in a project directory
+    Given the Graphmind plugin is configured in a project directory
 
   # --- US-QW-04: Parameter defaults and passthrough ---
 

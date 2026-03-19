@@ -2,7 +2,7 @@
 
 ## System Overview
 
-Hippocampus is an OpenCode plugin that provides RDF/Linked Data querying for AI assistants. The query-local-rdf feature extends the existing `sparql_query` tool to accept local file paths alongside URLs in the `sources` parameter. This enables AI assistants to query local RDF files (Turtle, N-Triples, JSON-LD, RDF/XML, TriG, N-Quads) using SPARQL, grounding answers in curated local knowledge.
+Graphmind is an OpenCode plugin that provides RDF/Linked Data querying for AI assistants. The query-local-rdf feature extends the existing `sparql_query` tool to accept local file paths alongside URLs in the `sources` parameter. This enables AI assistants to query local RDF files (Turtle, N-Triples, JSON-LD, RDF/XML, TriG, N-Quads) using SPARQL, grounding answers in curated local knowledge.
 
 This is an **enhancement feature**, not greenfield. The architecture is established (see query-wikidata design). This document defines the delta: what changes, what stays, and how the source-processing pipeline integrates into the existing execute function.
 
@@ -18,12 +18,12 @@ This is an **enhancement feature**, not greenfield. The architecture is establis
 
 ```mermaid
 C4Context
-  title System Context -- Hippocampus Plugin (with Local File Support)
+  title System Context -- Graphmind Plugin (with Local File Support)
 
   Person(ai, "AI Assistant", "Generates SPARQL queries to ground answers in facts")
   Person(dev, "Developer", "Asks factual questions, receives grounded answers")
 
-  System(hippocampus, "Hippocampus Plugin", "Provides RDF/Linked Data querying tools for AI assistants via OpenCode plugin API")
+  System(graphmind, "Graphmind Plugin", "Provides RDF/Linked Data querying tools for AI assistants via OpenCode plugin API")
 
   System_Ext(opencode, "OpenCode", "AI coding assistant platform that hosts plugins and routes tool calls")
   System_Ext(wikidata, "Wikidata SPARQL Endpoint", "Public knowledge base at query.wikidata.org/sparql")
@@ -33,8 +33,8 @@ C4Context
 
   Rel(dev, opencode, "Asks factual questions via")
   Rel(opencode, ai, "Routes questions to")
-  Rel(ai, hippocampus, "Calls tools on")
-  Rel(hippocampus, comunica_cli, "Executes queries through")
+  Rel(ai, graphmind, "Calls tools on")
+  Rel(graphmind, comunica_cli, "Executes queries through")
   Rel(comunica_cli, wikidata, "Sends SPARQL queries to")
   Rel(comunica_cli, sparql_endpoints, "Sends SPARQL queries to")
   Rel(comunica_cli, local_rdf, "Reads RDF data from")
@@ -46,11 +46,11 @@ C4Context
 
 ```mermaid
 C4Container
-  title Container Diagram -- Hippocampus Plugin (with Local File Support)
+  title Container Diagram -- Graphmind Plugin (with Local File Support)
 
   Person(ai, "AI Assistant")
 
-  System_Boundary(hippocampus, "Hippocampus Plugin") {
+  System_Boundary(graphmind, "Graphmind Plugin") {
     Container(index, "Plugin Entry", "TypeScript", "Registers tools with OpenCode plugin API")
     Container(wikidata_query, "wikidata_query Tool", "TypeScript", "Injects Wikidata prefixes, binds endpoint, enriches errors")
     Container(sparql_query, "sparql_query Tool", "TypeScript", "Processes sources, manages temp files, constructs CLI args, executes comunica-sparql")
@@ -169,14 +169,17 @@ Single direction. `sparql_query` knows nothing about `wikidata_query`. `wikidata
 The codebase follows a functional style with effects concentrated at edges. The source-processing pipeline adds one new effect:
 
 **Existing effects** (in `sparql_query`):
+
 - `writeFile` -- temp file creation
 - `unlink` -- temp file cleanup
 - `execFileAsync` -- CLI execution
 
 **New effect**:
+
 - `access` -- file existence check (from `node:fs/promises`)
 
 **Pure logic** (no effects) -- new:
+
 - Source classification (URL vs file path)
 - Path resolution (relative to absolute)
 - File path to URL conversion (`pathToFileURL`)
@@ -219,13 +222,13 @@ No other filesystem operations. The tool does not read file contents; Comunica d
 
 All 5 open items from the DISCUSS wave are resolved:
 
-| Open Item | Resolution | ADR |
-|-----------|-----------|-----|
-| 1. File path vs URL classification | `URL.canParse()` -- Node.js >=18.17 built-in, no try-catch needed | [ADR-003](../../adrs/ADR-003-source-classification-strategy.md) |
-| 2. pathToFileURL vs manual construction | `pathToFileURL()` from `node:url` -- handles spaces, special chars | [ADR-004](../../adrs/ADR-004-file-url-conversion.md) |
-| 3. fs.access vs fs.stat for validation | `fs.access()` with `F_OK` -- checks existence only, no stat overhead | [ADR-005](../../adrs/ADR-005-file-validation-strategy.md) |
-| 4. Sequential vs parallel validation | Parallel via `Promise.all` -- fail fast, simpler composition | [ADR-006](../../adrs/ADR-006-parallel-source-validation.md) |
-| 5. Where to insert pipeline | Between argument reception and `buildComunicaArgs` call | See Component Architecture above |
+| Open Item                               | Resolution                                                           | ADR                                                             |
+| --------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------- |
+| 1. File path vs URL classification      | `URL.canParse()` -- Node.js >=18.17 built-in, no try-catch needed    | [ADR-003](../../adrs/ADR-003-source-classification-strategy.md) |
+| 2. pathToFileURL vs manual construction | `pathToFileURL()` from `node:url` -- handles spaces, special chars   | [ADR-004](../../adrs/ADR-004-file-url-conversion.md)            |
+| 3. fs.access vs fs.stat for validation  | `fs.access()` with `F_OK` -- checks existence only, no stat overhead | [ADR-005](../../adrs/ADR-005-file-validation-strategy.md)       |
+| 4. Sequential vs parallel validation    | Parallel via `Promise.all` -- fail fast, simpler composition         | [ADR-006](../../adrs/ADR-006-parallel-source-validation.md)     |
+| 5. Where to insert pipeline             | Between argument reception and `buildComunicaArgs` call              | See Component Architecture above                                |
 
 ## Quality Attribute Strategies
 
@@ -267,14 +270,14 @@ No additional enforcement needed for this enhancement. The pure/effect boundary 
 
 ## Requirements Traceability
 
-| Requirement | Component | Addressed By |
-|-------------|-----------|--------------|
-| FR-1 Accept local file paths | sparql_query (schema) | Schema relaxation: `.url()` removed |
-| FR-2 Convert to file:// URLs | sparql_query (convert stage) | `pathToFileURL()` for file paths |
-| FR-3 Pre-validate file existence | sparql_query (validate stage) | `fs.access()` before Comunica |
-| FR-4 Resolve relative paths | sparql_query (resolve stage) | `path.resolve(context.directory, ...)` |
-| FR-5 Support RDF formats | sparql_query (passthrough) | Comunica detects format from extension |
-| FR-6 Drop .url() validation | sparql_query (schema) | `z.string()` replaces `z.string().url()` |
-| NFR-1 No new tool | index.ts | No changes to tool registration |
-| NFR-2 Backwards compatibility | sparql_query (classify stage) | URLs pass through unchanged |
-| NFR-3 Format detection | Comunica CLI | Comunica handles format from file extension |
+| Requirement                      | Component                     | Addressed By                                |
+| -------------------------------- | ----------------------------- | ------------------------------------------- |
+| FR-1 Accept local file paths     | sparql_query (schema)         | Schema relaxation: `.url()` removed         |
+| FR-2 Convert to file:// URLs     | sparql_query (convert stage)  | `pathToFileURL()` for file paths            |
+| FR-3 Pre-validate file existence | sparql_query (validate stage) | `fs.access()` before Comunica               |
+| FR-4 Resolve relative paths      | sparql_query (resolve stage)  | `path.resolve(context.directory, ...)`      |
+| FR-5 Support RDF formats         | sparql_query (passthrough)    | Comunica detects format from extension      |
+| FR-6 Drop .url() validation      | sparql_query (schema)         | `z.string()` replaces `z.string().url()`    |
+| NFR-1 No new tool                | index.ts                      | No changes to tool registration             |
+| NFR-2 Backwards compatibility    | sparql_query (classify stage) | URLs pass through unchanged                 |
+| NFR-3 Format detection           | Comunica CLI                  | Comunica handles format from file extension |

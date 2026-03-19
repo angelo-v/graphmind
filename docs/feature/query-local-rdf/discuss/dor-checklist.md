@@ -15,7 +15,7 @@
 ### US-LR-01: Accept Local File Paths in Sources Parameter
 
 1. **Problem statement clear, domain language**: PASS -- "sparql_query tool rejects file paths with a Zod validation error"; "sources parameter currently requires z.string().url()"
-2. **User/persona with specific characteristics**: PASS -- Maya Chen, developer using OpenCode with Hippocampus plugin
+2. **User/persona with specific characteristics**: PASS -- Maya Chen, developer using OpenCode with Graphmind plugin
 3. **3+ domain examples with real data**: PASS -- 3 examples (Turtle path accepted, URL still accepted, absolute path accepted)
 4. **UAT in Given/When/Then (3-7 scenarios)**: PASS -- 3 scenarios
 5. **AC derived from UAT**: PASS -- 4 acceptance criteria

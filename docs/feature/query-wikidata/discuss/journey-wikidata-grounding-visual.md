@@ -4,7 +4,7 @@
 
 **Trigger**: AI encounters a factual question (proactive or user-asked)
 **Outcome**: User receives accurate, grounded answer from structured knowledge
-**Persona**: Angelo Veltens, developer using Hippocampus plugin with OpenCode
+**Persona**: Angelo Veltens, developer using Graphmind plugin with OpenCode
 
 ## Journey Flow
 

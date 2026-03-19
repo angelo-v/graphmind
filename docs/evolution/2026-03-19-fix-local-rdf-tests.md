@@ -9,7 +9,7 @@ Fixed the local RDF file querying bug. The production code was using the `comuni
 
 ## Business Context
 
-The Hippocampus plugin provides RDF/Linked Data querying capabilities. Local file querying was broken because the wrong Comunica binary was being used in production code. The `comunica-sparql` binary does not support `file://` URLs; the correct binary is `comunica-sparql-file`.
+The Graphmind plugin provides RDF/Linked Data querying capabilities. Local file querying was broken because the wrong Comunica binary was being used in production code. The `comunica-sparql` binary does not support `file://` URLs; the correct binary is `comunica-sparql-file`.
 
 ## Steps Completed
 

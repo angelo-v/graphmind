@@ -1,4 +1,4 @@
-# Solution Testing -- Hippocampus
+# Solution Testing -- Graphmind
 
 ## Discovery Status
 

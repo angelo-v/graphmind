@@ -1,4 +1,4 @@
 @prefix dc: <http://purl.org/dc/elements/1.1/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-<http://example.org/hippocampus> dc:title "Hippocampus" ;
+<http://example.org/graphmind> dc:title "Graphmind" ;
   rdfs:comment "Knowledge graphs as long-term memory" .

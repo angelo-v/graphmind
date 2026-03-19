@@ -85,7 +85,7 @@ The tool supports results up to 10MB (maxBuffer setting). Results exceeding this
 
 ### NFR-2: CLI Dependency
 
-The feature depends on `comunica-sparql` CLI, which is automatically installed as a transitive dependency of Hippocampus via npm. The binary is resolved relative to `context.directory` at `node_modules/.bin/comunica-sparql`.
+The feature depends on `comunica-sparql` CLI, which is automatically installed as a transitive dependency of Graphmind via npm. The binary is resolved relative to `context.directory` at `node_modules/.bin/comunica-sparql`.
 
 ### NFR-3: Network Dependency
 

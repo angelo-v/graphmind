@@ -56,7 +56,7 @@ No structured output type -- the AI receives raw CLI output as a string.
 
 ## ToolContext (from @opencode-ai/plugin)
 
-Received by execute functions, not owned by Hippocampus:
+Received by execute functions, not owned by Graphmind:
 
 | Field | Type | Used By | Purpose |
 |-------|------|---------|---------|

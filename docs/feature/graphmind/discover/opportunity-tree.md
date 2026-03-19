@@ -1,4 +1,4 @@
-# Opportunity Tree -- Hippocampus
+# Opportunity Tree -- Graphmind
 
 ## Discovery Status
 
