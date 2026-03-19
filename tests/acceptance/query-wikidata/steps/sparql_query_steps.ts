@@ -2,39 +2,13 @@ import { Given, When, Then, DataTable } from "@cucumber/cucumber";
 import { expect } from "vitest";
 import type { QueryWikidataWorld } from "./support/world.js";
 
+// Shared steps (Given plugin configured, a SPARQL query, target source,
+// target sources, When AI executes, Then results containing matched data)
+// are defined in tests/acceptance/shared/common-steps.ts.
+
 // =============================================================================
 // GIVEN steps -- set up query inputs and mock infrastructure
 // =============================================================================
-
-Given(
-  "the Hippocampus plugin is configured in a project directory",
-  function (this: QueryWikidataWorld) {
-    // World constructor already initializes context and mocks.
-    // This step documents the precondition for readability.
-    expect(this.toolContext.directory).toBe(this.projectDirectory);
-  }
-);
-
-Given(
-  "a SPARQL query {string}",
-  function (this: QueryWikidataWorld, query: string) {
-    this.query = query;
-  }
-);
-
-Given(
-  "the target source is {string}",
-  function (this: QueryWikidataWorld, source: string) {
-    this.sources = [source];
-  }
-);
-
-Given(
-  "the target sources are:",
-  function (this: QueryWikidataWorld, dataTable: DataTable) {
-    this.sources = dataTable.hashes().map((row) => row.source);
-  }
-);
 
 Given(
   "the requested output format is {string}",
@@ -141,38 +115,8 @@ Given(
 );
 
 // =============================================================================
-// WHEN steps -- exercise the sparql_query driving port
+// WHEN steps -- wikidata-specific
 // =============================================================================
-
-When(
-  "the AI executes the SPARQL query",
-  async function (this: QueryWikidataWorld) {
-    // Exercise through the sparql_query driving port.
-    // The actual import and mock wiring is handled by the test infrastructure.
-    // This step delegates to sparqlQuery.execute() with the configured inputs.
-    try {
-      const { sparqlQuery } = await import("../../../../src/sparql-query.js");
-      this.result = await sparqlQuery.execute(
-        {
-          query: this.query,
-          sources: this.sources,
-          outputFormat: this.outputFormat as Parameters<
-            typeof sparqlQuery.execute
-          >[0]["outputFormat"],
-          baseIRI: this.baseIRI,
-          lenient: this.lenient,
-          httpTimeout: this.httpTimeout,
-          logLevel: this.logLevel as Parameters<
-            typeof sparqlQuery.execute
-          >[0]["logLevel"],
-        },
-        this.toolContext
-      );
-    } catch (e) {
-      this.error = e instanceof Error ? e : new Error(String(e));
-    }
-  }
-);
 
 When(
   "the AI executes the SPARQL query with multiple sources",
@@ -196,15 +140,6 @@ When(
 // =============================================================================
 // THEN steps -- verify observable outcomes
 // =============================================================================
-
-Then(
-  "the query results are returned containing the matched data",
-  function (this: QueryWikidataWorld) {
-    expect(this.error).toBeUndefined();
-    expect(this.result).toBeDefined();
-    expect(this.result!.length).toBeGreaterThan(0);
-  }
-);
 
 Then(
   "the query is executed against all specified sources",

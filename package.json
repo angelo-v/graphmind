@@ -34,13 +34,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
-    "test:acceptance": "NODE_OPTIONS='--import tsx/esm' cucumber-js"
+    "test:acceptance": "NODE_OPTIONS='--import tsx/esm' cucumber-js -p queryWikidata && NODE_OPTIONS='--import tsx/esm' cucumber-js -p queryLocalRdf"
   },
   "peerDependencies": {
     "@opencode-ai/plugin": "*"
   },
   "devDependencies": {
-    "@comunica/query-sparql-file": "^5.1.3",
     "@cucumber/cucumber": "^12.7.0",
     "@eslint/js": "^10.0.1",
     "@opencode-ai/plugin": "latest",
@@ -70,6 +69,7 @@
   },
   "homepage": "https://github.com/angelo-v/hippocampus#readme",
   "dependencies": {
-    "@comunica/query-sparql": "^5.1.3"
+    "@comunica/query-sparql": "^5.1.3",
+    "@comunica/query-sparql-file": "^5.1.3"
   }
 }

@@ -1,27 +1,17 @@
-import { Given, When, Then, DataTable } from "@cucumber/cucumber";
+import { Given, Then } from "@cucumber/cucumber";
 import { expect } from "vitest";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { access } from "node:fs/promises";
 import type { QueryLocalRdfWorld } from "./support/world.js";
 
+// Shared steps (Given plugin configured, a SPARQL query, target source,
+// target sources, When AI executes, Then results containing matched data)
+// are defined in tests/acceptance/shared/common-steps.ts.
+
 // =============================================================================
 // GIVEN steps -- set up query inputs, file existence, and project context
 // =============================================================================
-
-Given(
-  "the Hippocampus plugin is configured in a project directory",
-  function (this: QueryLocalRdfWorld) {
-    expect(this.toolContext.directory).toBe(this.projectDirectory);
-  }
-);
-
-Given(
-  "a SPARQL query {string}",
-  function (this: QueryLocalRdfWorld, query: string) {
-    this.query = query;
-  }
-);
 
 Given(
   "the source is {string}",
@@ -31,16 +21,9 @@ Given(
 );
 
 Given(
-  "the target source is {string}",
-  function (this: QueryLocalRdfWorld, source: string) {
-    this.sources = [source];
-  }
-);
-
-Given(
-  "the target sources are:",
-  function (this: QueryLocalRdfWorld, dataTable: DataTable) {
-    this.sources = dataTable.hashes().map((row) => row.source);
+  "the project directory is the repository root",
+  function (this: QueryLocalRdfWorld) {
+    this.setProjectDirectory(this.projectRoot);
   }
 );
 
@@ -114,38 +97,6 @@ Given(
 );
 
 // =============================================================================
-// WHEN steps -- exercise the sparql_query driving port
-// =============================================================================
-
-When(
-  "the AI executes the SPARQL query",
-  { timeout: 60_000 },
-  async function (this: QueryLocalRdfWorld) {
-    try {
-      const { sparqlQuery } = await import("../../../../src/sparql-query.js");
-      this.result = await sparqlQuery.execute(
-        {
-          query: this.query,
-          sources: this.sources,
-          outputFormat: this.outputFormat as Parameters<
-            typeof sparqlQuery.execute
-          >[0]["outputFormat"],
-          baseIRI: this.baseIRI,
-          lenient: this.lenient,
-          httpTimeout: this.httpTimeout,
-          logLevel: this.logLevel as Parameters<
-            typeof sparqlQuery.execute
-          >[0]["logLevel"],
-        },
-        this.toolContext
-      );
-    } catch (e) {
-      this.error = e instanceof Error ? e : new Error(String(e));
-    }
-  }
-);
-
-// =============================================================================
 // THEN steps -- verify observable outcomes
 // =============================================================================
 
@@ -157,15 +108,6 @@ Then(
     expect(this.error).toBeUndefined();
     expect(this.result).toBeDefined();
     expect(this.result).toContain(expectedContent);
-  }
-);
-
-Then(
-  "the query results are returned containing the matched data",
-  function (this: QueryLocalRdfWorld) {
-    expect(this.error).toBeUndefined();
-    expect(this.result).toBeDefined();
-    expect(this.result!.length).toBeGreaterThan(0);
   }
 );
 
