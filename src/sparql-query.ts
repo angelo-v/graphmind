@@ -2,7 +2,7 @@ import { tool } from "@opencode-ai/plugin";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { writeFile, unlink, access } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { join, resolve, relative } from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 
@@ -28,7 +28,12 @@ export function classifySource(source: string): ClassifiedSource {
 }
 
 export function resolvePath(source: FilePathSource, baseDir: string): FilePathSource {
-  return { kind: "file", value: resolve(baseDir, source.value) };
+  const resolved = resolve(baseDir, source.value);
+  const rel = relative(baseDir, resolved);
+  if (rel.startsWith("..")) {
+    throw new Error(`Path escapes project directory: ${source.value}`);
+  }
+  return { kind: "file", value: resolved };
 }
 
 export function convertToFileUrl(source: FilePathSource): UrlSource {
@@ -43,18 +48,18 @@ async function validateFileExists(filePath: string): Promise<void> {
   }
 }
 
+async function resolveAndValidateSource(
+  source: ClassifiedSource, baseDir: string,
+): Promise<string> {
+  if (source.kind === "url") return source.value;
+  const resolved = resolvePath(source, baseDir);
+  await validateFileExists(resolved.value);
+  return convertToFileUrl(resolved).value;
+}
+
 export async function processSources(sources: readonly string[], baseDir: string): Promise<string[]> {
-  const classified = sources.map(classifySource);
-  const resolved = classified.map(s =>
-    s.kind === "file" ? resolvePath(s, baseDir) : s
-  );
-  await Promise.all(
-    resolved.map(s =>
-      s.kind === "file" ? validateFileExists(s.value) : Promise.resolve()
-    )
-  );
-  return resolved.map(s =>
-    s.kind === "file" ? convertToFileUrl(s).value : s.value
+  return Promise.all(
+    sources.map(s => resolveAndValidateSource(classifySource(s), baseDir))
   );
 }
 

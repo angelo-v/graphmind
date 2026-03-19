@@ -355,123 +355,77 @@ describe("sparqlQuery", () => {
 });
 
 describe("buildComunicaArgs", () => {
-  it("should return sources and query file with -f flag for minimal options", () => {
-    const result = buildComunicaArgs({
-      sources: ["https://example.org/sparql"],
-      queryFile: "/tmp/query.sparql",
-    });
+  const DEFAULT_SOURCE = "https://example.org/sparql";
+  const DEFAULT_QUERY_FILE = "/tmp/query.sparql";
 
-    expect(result).toEqual([
-      "https://example.org/sparql",
-      "-f", "/tmp/query.sparql",
-    ]);
+  type ComunicaOptions = Parameters<typeof buildComunicaArgs>[0];
+
+  function buildArgs(overrides: Partial<ComunicaOptions> = {}): string[] {
+    return buildComunicaArgs({
+      sources: [DEFAULT_SOURCE],
+      queryFile: DEFAULT_QUERY_FILE,
+      ...overrides,
+    });
+  }
+
+  it("should return sources and query file with -f flag for minimal options", () => {
+    expect(buildArgs()).toEqual([DEFAULT_SOURCE, "-f", DEFAULT_QUERY_FILE]);
   });
 
   it("should include -t flag with output format when provided", () => {
-    const result = buildComunicaArgs({
-      sources: ["https://example.org/sparql"],
-      queryFile: "/tmp/query.sparql",
-      outputFormat: "text/csv",
-    });
+    const result = buildArgs({ outputFormat: "text/csv" });
 
     expect(result).toContain("-t");
     expect(result).toContain("text/csv");
   });
 
   it("should not include -t flag when outputFormat is undefined", () => {
-    const result = buildComunicaArgs({
-      sources: ["https://example.org/sparql"],
-      queryFile: "/tmp/query.sparql",
-    });
-
-    expect(result).not.toContain("-t");
+    expect(buildArgs()).not.toContain("-t");
   });
 
   it("should include -b flag with base IRI when provided", () => {
-    const result = buildComunicaArgs({
-      sources: ["https://example.org/sparql"],
-      queryFile: "/tmp/query.sparql",
-      baseIRI: "http://example.org/",
-    });
+    const result = buildArgs({ baseIRI: "http://example.org/" });
 
     expect(result).toContain("-b");
     expect(result).toContain("http://example.org/");
   });
 
   it("should not include -b flag when baseIRI is undefined", () => {
-    const result = buildComunicaArgs({
-      sources: ["https://example.org/sparql"],
-      queryFile: "/tmp/query.sparql",
-    });
-
-    expect(result).not.toContain("-b");
+    expect(buildArgs()).not.toContain("-b");
   });
 
   it("should include --lenient flag when lenient is true", () => {
-    const result = buildComunicaArgs({
-      sources: ["https://example.org/sparql"],
-      queryFile: "/tmp/query.sparql",
-      lenient: true,
-    });
-
-    expect(result).toContain("--lenient");
+    expect(buildArgs({ lenient: true })).toContain("--lenient");
   });
 
   it("should not include --lenient flag when lenient is false", () => {
-    const result = buildComunicaArgs({
-      sources: ["https://example.org/sparql"],
-      queryFile: "/tmp/query.sparql",
-      lenient: false,
-    });
-
-    expect(result).not.toContain("--lenient");
+    expect(buildArgs({ lenient: false })).not.toContain("--lenient");
   });
 
   it("should include --httpTimeout flag with value when provided", () => {
-    const result = buildComunicaArgs({
-      sources: ["https://example.org/sparql"],
-      queryFile: "/tmp/query.sparql",
-      httpTimeout: 60000,
-    });
+    const result = buildArgs({ httpTimeout: 60000 });
 
     expect(result).toContain("--httpTimeout");
     expect(result).toContain("60000");
   });
 
   it("should not include --httpTimeout flag when undefined", () => {
-    const result = buildComunicaArgs({
-      sources: ["https://example.org/sparql"],
-      queryFile: "/tmp/query.sparql",
-    });
-
-    expect(result).not.toContain("--httpTimeout");
+    expect(buildArgs()).not.toContain("--httpTimeout");
   });
 
   it("should include -l flag with log level when provided", () => {
-    const result = buildComunicaArgs({
-      sources: ["https://example.org/sparql"],
-      queryFile: "/tmp/query.sparql",
-      logLevel: "debug",
-    });
+    const result = buildArgs({ logLevel: "debug" });
 
     expect(result).toContain("-l");
     expect(result).toContain("debug");
   });
 
   it("should not include -l flag when logLevel is undefined", () => {
-    const result = buildComunicaArgs({
-      sources: ["https://example.org/sparql"],
-      queryFile: "/tmp/query.sparql",
-    });
-
-    expect(result).not.toContain("-l");
+    expect(buildArgs()).not.toContain("-l");
   });
 
   it("should include multiple sources", () => {
-    const result = buildComunicaArgs({
-      sources: ["https://source1.org", "https://source2.org"],
-      queryFile: "/tmp/query.sparql",
-    });
+    const result = buildArgs({ sources: ["https://source1.org", "https://source2.org"] });
 
     expect(result[0]).toBe("https://source1.org");
     expect(result[1]).toBe("https://source2.org");
@@ -479,9 +433,7 @@ describe("buildComunicaArgs", () => {
   });
 
   it("should include all options when fully specified", () => {
-    const result = buildComunicaArgs({
-      sources: ["https://example.org/sparql"],
-      queryFile: "/tmp/query.sparql",
+    const result = buildArgs({
       outputFormat: "application/json",
       baseIRI: "http://base.org/",
       lenient: true,
@@ -490,8 +442,8 @@ describe("buildComunicaArgs", () => {
     });
 
     expect(result).toEqual([
-      "https://example.org/sparql",
-      "-f", "/tmp/query.sparql",
+      DEFAULT_SOURCE,
+      "-f", DEFAULT_QUERY_FILE,
       "-t", "application/json",
       "-b", "http://base.org/",
       "--lenient",
@@ -566,16 +518,43 @@ describe("resolvePath", () => {
     expect(result).toEqual({ kind: "file", value: "/home/maya/project/knowledge/people.ttl" });
   });
 
-  it("should leave an absolute path unchanged", () => {
+  it("should throw for absolute path outside baseDir", () => {
     const source = { kind: "file" as const, value: "/home/maya/datasets/people.ttl" };
+    expect(() => resolvePath(source, "/home/maya/project")).toThrow(
+      "Path escapes project directory: /home/maya/datasets/people.ttl"
+    );
+  });
+
+  it("should allow an absolute path within baseDir", () => {
+    const source = { kind: "file" as const, value: "/home/maya/project/data/people.ttl" };
     const result = resolvePath(source, "/home/maya/project");
-    expect(result).toEqual({ kind: "file", value: "/home/maya/datasets/people.ttl" });
+    expect(result).toEqual({ kind: "file", value: "/home/maya/project/data/people.ttl" });
   });
 
   it("should resolve a dot-relative path against the base directory", () => {
     const source = { kind: "file" as const, value: "./data/people.ttl" };
     const result = resolvePath(source, "/home/maya/project");
     expect(result).toEqual({ kind: "file", value: "/home/maya/project/data/people.ttl" });
+  });
+
+  it("should throw when path escapes baseDir via parent traversal", () => {
+    const source = { kind: "file" as const, value: "../../etc/passwd" };
+    expect(() => resolvePath(source, "/home/maya/project")).toThrow(
+      "Path escapes project directory: ../../etc/passwd"
+    );
+  });
+
+  it("should throw for path with multiple .. segments that escapes", () => {
+    const source = { kind: "file" as const, value: "../../../outside.ttl" };
+    expect(() => resolvePath(source, "/home/maya/project")).toThrow(
+      "Path escapes project directory: ../../../outside.ttl"
+    );
+  });
+
+  it("should allow .. that stays within baseDir", () => {
+    const source = { kind: "file" as const, value: "subdir/../file.ttl" };
+    const result = resolvePath(source, "/home/maya/project");
+    expect(result).toEqual({ kind: "file", value: "/home/maya/project/file.ttl" });
   });
 });
 
@@ -614,13 +593,20 @@ describe("processSources order preservation", () => {
   );
 
   const fileSource = fc.constantFrom(
-    "/data/file.ttl",
-    "/home/user/knowledge/people.ttl",
-    "/tmp/graph.nt",
-    "/var/data/ontology.jsonld",
+    "data/file.ttl",
+    "knowledge/people.ttl",
+    "graphs/graph.nt",
+    "ontologies/ontology.jsonld",
   );
 
   const mixedSources = fc.array(fc.oneof(urlSource, fileSource), { minLength: 1, maxLength: 10 });
+
+  it("should reject a path that escapes the project directory", async () => {
+    const promise = processSources(["../../etc/passwd"], "/home/maya/project");
+    await expect(promise).rejects.toThrow(
+      "Path escapes project directory: ../../etc/passwd"
+    );
+  });
 
   it("preserves source order regardless of source type mix", async () => {
     await fc.assert(
