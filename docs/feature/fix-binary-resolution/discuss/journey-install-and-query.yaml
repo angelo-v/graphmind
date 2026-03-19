@@ -1,0 +1,202 @@
+journey:
+  id: install-and-query
+  name: Install and Query via npm
+  version: "1.0"
+  feature: fix-binary-resolution
+  type: bug-fix
+
+  trigger:
+    description: Developer installs Graphmind plugin from npm and uses sparql_query or wikidata_query tool
+    modes:
+      - global-config: Plugin installed in OpenCode global config directory (~/.config/opencode)
+      - project-config: Plugin installed in project-level .opencode directory
+      - local-dev: Plugin run from cloned repository (existing working scenario)
+
+  persona:
+    name: Tomasz Kowalski
+    role: Developer using OpenCode with Graphmind plugin installed from npm
+    context: Working on a project, wants AI grounded answers from Wikidata or local RDF files
+    motivation: Plugin should work out of the box after npm install without manual path configuration
+
+  job_story: >
+    When I install the Graphmind plugin from npm in my OpenCode configuration,
+    I want the sparql_query and wikidata_query tools to work immediately,
+    so that my AI assistant can query knowledge graphs without me debugging
+    binary resolution issues.
+
+  emotional_arc:
+    start: curious-optimistic
+    middle: eager-hopeful
+    end: confident-trusting
+    break_point_current: frustrated-at-first-query
+
+  bug:
+    root_cause: >
+      sparql_query constructs the Comunica binary path as
+      join(context.directory, "node_modules", ".bin", "comunica-sparql-file").
+      context.directory points to the user's project directory, not the
+      OpenCode cache where the plugin and its dependencies are installed.
+    affected_lines: "src/sparql-query.ts:170-174"
+    affected_tools:
+      - sparql_query
+      - wikidata_query (delegates to sparql_query)
+    symptoms:
+      - ENOENT error when executing comunica-sparql-file
+      - "SPARQL query failed" error message
+      - Plugin completely unusable when installed from npm
+
+  steps:
+    - id: discover
+      name: Developer Discovers Plugin
+      actor: developer
+      emotion: curious
+      description: >
+        Developer finds Graphmind on npm registry or GitHub README.
+
+    - id: install
+      name: npm Install in OpenCode Config
+      actor: developer
+      emotion: optimistic
+      description: >
+        Developer runs npm install graphmind in their OpenCode configuration
+        directory. npm installs graphmind and @comunica/query-sparql-file
+        into the config's node_modules.
+      outputs:
+        - plugin-installed
+        - comunica-binary-installed
+
+    - id: configure
+      name: Add Plugin to OpenCode Config
+      actor: developer
+      emotion: eager
+      description: >
+        Developer adds graphmind to their OpenCode configuration file.
+        OpenCode loads the plugin on next session start.
+
+    - id: first-query
+      name: First Query Execution
+      actor: ai-agent
+      emotion: hopeful
+      description: >
+        AI calls sparql_query or wikidata_query. The tool must resolve
+        the comunica-sparql-file binary to execute the query.
+      inputs:
+        - sparql-query-string
+        - sources
+      outputs:
+        - query-results
+      sub_steps:
+        - id: binary-resolution
+          name: Resolve Comunica Binary Path
+          description: >
+            The tool resolves the path to the comunica-sparql-file binary.
+            CURRENT (broken): uses context.directory/node_modules/.bin/
+            FIXED: resolves relative to the plugin's own installation directory.
+          bug_location: true
+
+        - id: cli-execution
+          name: Execute Comunica CLI
+          description: >
+            The tool executes the binary with SPARQL query and sources.
+
+    - id: result-return
+      name: Results Return
+      actor: system
+      emotion: relieved
+      description: >
+        Comunica executes the SPARQL query and returns results via stdout.
+
+    - id: answer
+      name: Grounded Answer
+      actor: ai-agent
+      emotion: confident-trusting
+      description: >
+        AI interprets the structured results and presents a grounded answer.
+
+  error_paths:
+    - id: binary-not-found
+      trigger_step: first-query
+      sub_step: binary-resolution
+      condition: >
+        Binary not found at context.directory/node_modules/.bin/comunica-sparql-file
+        because plugin was installed in a different directory (OpenCode cache)
+      guidance: "SPARQL query failed: spawn ... ENOENT"
+      recovery: None currently -- plugin is unusable. Fix resolves this.
+      severity: critical
+      is_current_bug: true
+
+    - id: dependency-missing
+      trigger_step: first-query
+      sub_step: binary-resolution
+      condition: >
+        @comunica/query-sparql-file not installed (corrupted npm install)
+      guidance: "SPARQL query failed: ..."
+      recovery: Reinstall the plugin (npm install graphmind)
+
+    - id: permission-denied
+      trigger_step: first-query
+      sub_step: cli-execution
+      condition: Binary lacks execute permission
+      guidance: "SPARQL query failed: ... EACCES"
+      recovery: Fix permissions or reinstall
+
+  integration_points:
+    - id: ip-1
+      source: npm-registry
+      target: opencode-cache
+      data: Plugin package + dependencies (including @comunica/query-sparql-file)
+
+    - id: ip-2
+      source: opencode-runtime
+      target: plugin
+      data: context.directory (user's project directory, NOT plugin install dir)
+
+    - id: ip-3
+      source: sparql_query
+      target: binary-resolution
+      data: Resolve path to comunica-sparql-file binary
+
+    - id: ip-4
+      source: sparql_query
+      target: comunica-cli
+      data: execFile with resolved binary path + args
+
+  shared_artifacts:
+    - id: comunica-binary-path
+      type: string (file path)
+      source: binary-resolution
+      consumers: [sparql_query, wikidata_query]
+      description: >
+        Resolved absolute path to the comunica-sparql-file binary.
+        Must be resolved relative to the plugin's own installation,
+        not context.directory.
+
+    - id: context-directory
+      type: string (file path)
+      source: opencode-runtime
+      consumers: [sparql_query]
+      description: >
+        The user's project directory. Used for resolving local RDF file
+        paths (sources), NOT for resolving the Comunica binary.
+
+  installation_scenarios:
+    - id: local-dev
+      description: Plugin run from cloned repository
+      context_directory: "/home/tomasz/graphmind"
+      binary_location: "/home/tomasz/graphmind/node_modules/.bin/comunica-sparql-file"
+      current_status: works
+      fixed_status: works
+
+    - id: npm-global-config
+      description: Plugin installed in OpenCode global config
+      context_directory: "/home/tomasz/my-project"
+      binary_location: "~/.config/opencode/node_modules/.bin/comunica-sparql-file"
+      current_status: broken
+      fixed_status: works
+
+    - id: npm-project-config
+      description: Plugin installed in project-level .opencode config
+      context_directory: "/home/tomasz/my-project"
+      binary_location: "/home/tomasz/my-project/.opencode/node_modules/.bin/comunica-sparql-file"
+      current_status: depends
+      fixed_status: works
