@@ -1,0 +1,271 @@
+{
+  "roadmap": {
+    "project_id": "query-local-rdf",
+    "created_at": "2026-03-19T00:00:00Z",
+    "total_steps": 8
+  },
+  "validation": {
+    "status": "approved",
+    "reviewed_by": "nw-software-crafter-reviewer"
+  },
+  "phases": [
+    {
+      "id": "01",
+      "name": "Walking Skeleton",
+      "description": "Implement the source-processing pipeline in sparql-query.ts: classify sources, resolve relative paths, validate file existence, and convert file paths to file:// URLs. All 18 walking skeleton acceptance scenarios pass end-to-end.",
+      "steps": [
+        {
+          "id": "01-01",
+          "name": "Core source-processing pipeline with end-to-end scenarios",
+          "description": "Implement the full source-processing pipeline in sparql-query.ts: (1) relax schema from z.string().url() to z.string(), (2) add _io.access for file existence check, (3) add new imports (node:url, node:fs/promises, node:path), (4) implement classifySource using URL.canParse(), (5) implement resolvePath using path.resolve(context.directory, filePath), (6) implement validateFileExists using _io.access, (7) implement convertToFileUrl using pathToFileURL(), (8) compose pipeline between arg reception and buildComunicaArgs call. Process all sources via classify -> resolve -> validate -> convert with Promise.all for parallel validation. Unit tests for each pure function in sparql-query.spec.ts.",
+          "test_file": "tests/acceptance/query-local-rdf/walking-skeleton.feature",
+          "scenario_name": "Query a local Turtle file and receive results, Query a local file using an absolute path",
+          "files_to_modify": [
+            "src/sparql-query.ts",
+            "src/sparql-query.spec.ts"
+          ],
+          "criteria": [
+            "WS-01 and WS-02 acceptance scenarios pass end-to-end",
+            "Unit tests for classifySource, resolvePath, convertToFileUrl pass",
+            "_io.access is added to the _io object",
+            "Schema relaxed from z.string().url() to z.string()"
+          ],
+          "quality_gates": [
+            "WS-01 and WS-02 acceptance scenarios pass end-to-end",
+            "Unit tests for classifySource, resolvePath, convertToFileUrl pass",
+            "_io.access is added to the _io object",
+            "Schema relaxed from z.string().url() to z.string()"
+          ],
+          "implementation_notes": "This is the critical foundation step. The acceptance test infrastructure (world.ts, hooks.ts, step definitions) is already fully implemented from DISTILL. The hooks already wire _io.access, _io.execFileAsync, _io.writeFile, _io.unlink. The step definitions already exercise sparqlQuery.execute() and capture calls. The ONLY work is modifying src/sparql-query.ts to add the pipeline and src/sparql-query.spec.ts for unit tests of the pure functions. Use discriminated union types for classified sources per DD-9. The pipeline inserts between receiving args.sources and calling buildComunicaArgs per DD-7. For the WS-01 scenario, the hooks configure a successful mock execution and register the file as existing. The step definitions verify results contain 'Maya Chen'. For WS-02, the step registers an absolute path file and verifies successful execution.",
+          "dependencies": [],
+          "estimated_hours": 2,
+          "deliverables": [
+            "src/sparql-query.ts with source-processing pipeline",
+            "src/sparql-query.spec.ts with unit tests for pure functions",
+            "WS-01 and WS-02 acceptance scenarios green"
+          ]
+        },
+        {
+          "id": "01-02",
+          "name": "Schema validation and backwards compatibility",
+          "description": "Verify that file paths are accepted without validation errors, URL sources still work as before, absolute paths are accepted, and empty sources are rejected by the min(1) schema constraint. These should pass from the 01-01 implementation but may need adjustments.",
+          "test_file": "tests/acceptance/query-local-rdf/walking-skeleton.feature",
+          "scenario_name": "File path accepted as a source without validation error, URL source still accepted as before, Absolute file path accepted as a source, Empty sources list is rejected",
+          "files_to_modify": [
+            "src/sparql-query.ts"
+          ],
+          "quality_gates": [
+            "WS-03, WS-04, WS-05, WS-06 acceptance scenarios pass",
+            "No regression in WS-01 and WS-02"
+          ],
+          "implementation_notes": "WS-03 verifies a relative file path is accepted (file registered as existing, executes without schema error). WS-04 verifies URL sources pass through unchanged (no file existence check, execFile still called). WS-05 verifies absolute file paths work. WS-06 verifies the min(1) Zod constraint still rejects empty sources arrays — this is tested by directly calling safeParse on the schema, not through execute(). Most of these should already pass after 01-01. If WS-04 (URL passthrough) fails, the source classifier needs to correctly skip resolve/validate/convert for URL sources.",
+          "dependencies": [
+            "01-01"
+          ],
+          "estimated_hours": 0.5,
+          "deliverables": [
+            "WS-03 through WS-06 acceptance scenarios green",
+            "Backwards compatibility with URL sources verified"
+          ],
+          "criteria": [
+            "WS-03, WS-04, WS-05, WS-06 acceptance scenarios pass",
+            "No regression in WS-01 and WS-02"
+          ]
+        },
+        {
+          "id": "01-03",
+          "name": "Path resolution verification",
+          "description": "Verify relative paths resolve against context.directory, dot-relative paths resolve correctly, absolute paths remain unchanged, and resolution uses project directory not working directory. The Then steps check capturedAccessCalls for the resolved path.",
+          "test_file": "tests/acceptance/query-local-rdf/walking-skeleton.feature",
+          "scenario_name": "Relative path resolved against the project directory, Dot-relative path resolved correctly, Absolute path remains unchanged during resolution, Path resolution uses the project directory not the working directory",
+          "files_to_modify": [
+            "src/sparql-query.ts"
+          ],
+          "quality_gates": [
+            "WS-07, WS-08, WS-09, WS-10 acceptance scenarios pass",
+            "capturedAccessCalls contain the correctly resolved paths"
+          ],
+          "implementation_notes": "These scenarios set a specific project directory via 'the project directory is {string}' Given step, register files, execute queries, then check capturedAccessCalls for the expected resolved path. WS-07: 'knowledge/project.ttl' resolved against '/home/maya/development/hippocampus' = '/home/maya/development/hippocampus/knowledge/project.ttl'. WS-08: './data/people.ttl' resolved = '/home/maya/development/hippocampus/data/people.ttl'. WS-09: '/home/maya/datasets/imported.ttl' stays unchanged. WS-10: confirms project directory, not cwd. These verify the path.resolve(context.directory, filePath) logic implemented in 01-01.",
+          "dependencies": [
+            "01-01"
+          ],
+          "estimated_hours": 0.5,
+          "deliverables": [
+            "WS-07 through WS-10 acceptance scenarios green",
+            "Path resolution against context.directory verified"
+          ],
+          "criteria": [
+            "WS-07, WS-08, WS-09, WS-10 acceptance scenarios pass",
+            "capturedAccessCalls contain the correctly resolved paths"
+          ]
+        },
+        {
+          "id": "01-04",
+          "name": "File existence validation and error handling",
+          "description": "Verify missing files produce clear errors with resolved paths, existing files pass validation, errors identify specific missing files among multiple sources, URL sources skip existence checks, and missing files prevent CLI invocation.",
+          "test_file": "tests/acceptance/query-local-rdf/walking-skeleton.feature",
+          "scenario_name": "Missing file produces a clear error with the resolved path, Existing file passes validation without error, Error identifies the specific missing file among multiple sources, URL sources are not checked for file existence, Missing file prevents the query engine from being invoked",
+          "files_to_modify": [
+            "src/sparql-query.ts"
+          ],
+          "quality_gates": [
+            "WS-11, WS-12, WS-13, WS-14, WS-15 acceptance scenarios pass",
+            "Error messages contain 'File not found' and the resolved path",
+            "capturedExecFileCalls is empty when file is missing",
+            "capturedAccessCalls is empty for URL-only sources"
+          ],
+          "implementation_notes": "WS-11 verifies a missing file (no registerExistingFile call) produces an error containing 'File not found' and the resolved path '/home/maya/development/hippocampus/knowledge/decisions.ttl'. WS-12 verifies an existing file (registered) passes without error. WS-13 has two sources (one existing, one missing) and checks the error identifies the missing file. WS-14 verifies URL sources skip access checks (capturedAccessCalls.length === 0). WS-15 verifies missing files prevent execFile from being called (capturedExecFileCalls.length === 0). The error format must be 'SPARQL query failed: File not found: {resolved_path}' — the outer 'SPARQL query failed:' comes from the existing catch block in execute().",
+          "dependencies": [
+            "01-01"
+          ],
+          "estimated_hours": 0.5,
+          "deliverables": [
+            "WS-11 through WS-15 acceptance scenarios green",
+            "File validation error messages verified"
+          ],
+          "criteria": [
+            "WS-11, WS-12, WS-13, WS-14, WS-15 acceptance scenarios pass",
+            "Error messages contain 'File not found' and the resolved path",
+            "capturedExecFileCalls is empty when file is missing",
+            "capturedAccessCalls is empty for URL-only sources"
+          ]
+        },
+        {
+          "id": "01-05",
+          "name": "URL conversion verification",
+          "description": "Verify absolute file paths are converted to file:// URLs for the query engine, relative paths are resolved then converted, and URL sources pass through unchanged. The Then steps check capturedExecFileCalls for the expected source arguments.",
+          "test_file": "tests/acceptance/query-local-rdf/walking-skeleton.feature",
+          "scenario_name": "Absolute file path converted to file URL for the query engine, Relative path resolved then converted to file URL, URL source passed through to the query engine unchanged",
+          "files_to_modify": [
+            "src/sparql-query.ts"
+          ],
+          "quality_gates": [
+            "WS-16, WS-17, WS-18 acceptance scenarios pass",
+            "All 18 walking skeleton scenarios green",
+            "capturedExecFileCalls contain correct file:// URLs"
+          ],
+          "implementation_notes": "WS-16 verifies '/home/maya/knowledge/people.ttl' is converted to 'file:///home/maya/knowledge/people.ttl' in execFile args. WS-17 verifies 'knowledge/project.ttl' with project dir '/home/maya/development/hippocampus' becomes 'file:///home/maya/development/hippocampus/knowledge/project.ttl'. WS-18 verifies 'https://query.wikidata.org/sparql' passes through unchanged. These verify the pathToFileURL conversion logic. After this step, all 18 walking skeleton scenarios should be green — full walking skeleton milestone complete.",
+          "dependencies": [
+            "01-01"
+          ],
+          "estimated_hours": 0.5,
+          "deliverables": [
+            "WS-16 through WS-18 acceptance scenarios green",
+            "Walking skeleton milestone complete (all 18 scenarios green)"
+          ],
+          "criteria": [
+            "WS-16, WS-17, WS-18 acceptance scenarios pass",
+            "All 18 walking skeleton scenarios green",
+            "capturedExecFileCalls contain correct file:// URLs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "name": "Mixed Sources",
+      "description": "Enable milestone 2 scenarios for mixed local files and remote URLs in a single query. Remove @skip tags and verify combined source handling.",
+      "steps": [
+        {
+          "id": "02-01",
+          "name": "Mixed source scenarios",
+          "description": "Enable and verify scenarios for combining local files and remote URLs: local+remote in one query, multiple local files, and missing file in mixed set fails before querying. Remove @skip from M2-01 through M2-03.",
+          "test_file": "tests/acceptance/query-local-rdf/milestone-2-mixed-sources.feature",
+          "scenario_name": "Local file and remote URL combined in one query, Multiple local files combined in one query, Missing file in a mixed source set fails before querying",
+          "files_to_modify": [
+            "tests/acceptance/query-local-rdf/milestone-2-mixed-sources.feature"
+          ],
+          "quality_gates": [
+            "M2-01, M2-02, M2-03 acceptance scenarios pass (all @skip tags removed)",
+            "No regression in walking skeleton scenarios"
+          ],
+          "implementation_notes": "These scenarios verify the pipeline handles mixed sources correctly. M2-01: one local file + one remote URL; verify file gets file:// URL, remote URL unchanged. M2-02: two local files; verify two file:// URLs in args. M2-03: one existing + one missing file; verify 'File not found' error and no execFile call. The step definitions already handle these (they use 'the target sources are:' DataTable, 'the query engine receives a file URL for {string}', 'the query engine receives the source {string} unchanged', 'the query engine receives two file URLs'). Only work is removing @skip tags. Production code should already handle these from the walking skeleton pipeline.",
+          "dependencies": [
+            "01-01",
+            "01-02",
+            "01-03",
+            "01-04",
+            "01-05"
+          ],
+          "estimated_hours": 0.5,
+          "deliverables": [
+            "M2-01 through M2-03 acceptance scenarios green",
+            "@skip tags removed from these scenarios"
+          ],
+          "criteria": [
+            "M2-01, M2-02, M2-03 acceptance scenarios pass (all @skip tags removed)",
+            "No regression in walking skeleton scenarios"
+          ]
+        },
+        {
+          "id": "02-02",
+          "name": "Source order preservation property test",
+          "description": "Enable and implement the @property tagged scenario M2-04 that verifies source order is always preserved regardless of source types. Use fast-check or equivalent for property-based testing generating random source orderings.",
+          "test_file": "tests/acceptance/query-local-rdf/milestone-2-mixed-sources.feature",
+          "scenario_name": "Source order is always preserved regardless of source types",
+          "files_to_modify": [
+            "tests/acceptance/query-local-rdf/milestone-2-mixed-sources.feature",
+            "tests/acceptance/query-local-rdf/steps/local_rdf_steps.ts"
+          ],
+          "quality_gates": [
+            "M2-04 acceptance scenario passes (@skip removed)",
+            "Property-based test with random source orderings",
+            "All 22 scenarios green (18 walking skeleton + 4 mixed sources)"
+          ],
+          "implementation_notes": "M2-04 has @skip @property tags. The step definition already has a concrete check: verifies 3 sources (file, URL, file) appear in order in execFile args. For the @property aspect, the unit test in sparql-query.spec.ts should use fast-check to generate random orderings of URL/file-path sources and verify the output order matches the input order. The acceptance test scenario itself is a concrete example; the property-based aspect lives in the unit test. Remove @skip tag. The step definition checks: sourceArgs[0] starts with file://, sourceArgs[1] is the Wikidata URL, sourceArgs[2] starts with file://. If fast-check is not already a dependency, check if it is or add it.",
+          "dependencies": [
+            "02-01"
+          ],
+          "estimated_hours": 1,
+          "deliverables": [
+            "M2-04 acceptance scenario green",
+            "Property-based unit test for source order preservation",
+            "All 22 acceptance scenarios green"
+          ],
+          "criteria": [
+            "M2-04 acceptance scenario passes (@skip removed)",
+            "Property-based test with random source orderings",
+            "All 22 scenarios green (18 walking skeleton + 4 mixed sources)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "name": "Documentation",
+      "description": "Update tool description and parameter descriptions to mention local file paths, as specified in upstream-issues.md from DISTILL wave.",
+      "steps": [
+        {
+          "id": "03-01",
+          "name": "Update tool and parameter descriptions",
+          "description": "Update the sparql_query tool description to explicitly mention 'local RDF files' and give an example file path. Update the sources parameter description from 'One or more URLs to query over' to mention both URLs and local file paths. These are documentation-only upstream changes identified in design/upstream-changes.md and distill/upstream-issues.md.",
+          "test_file": "tests/acceptance/query-local-rdf/walking-skeleton.feature",
+          "scenario_name": "Query a local Turtle file and receive results",
+          "files_to_modify": [
+            "src/sparql-query.ts"
+          ],
+          "quality_gates": [
+            "Tool description mentions local file paths",
+            "Sources parameter description mentions file paths alongside URLs",
+            "All existing tests still pass (description changes are within Stryker-disabled block)"
+          ],
+          "implementation_notes": "The description and sources are within the '// Stryker disable all' block. Update the tool description to mention 'local RDF files (Turtle, N-Triples, JSON-LD, etc.)' and give an example like 'knowledge/project.ttl'. Update the sources .describe() to: 'One or more sources to query over -- URLs (e.g., SPARQL endpoints, TPF servers) or local file paths (e.g., knowledge/project.ttl)'. These are documentation-only changes that do not affect behavior. No new tests needed.",
+          "dependencies": [
+            "01-01"
+          ],
+          "estimated_hours": 0.25,
+          "deliverables": [
+            "src/sparql-query.ts with updated descriptions",
+            "All tests still passing"
+          ],
+          "criteria": [
+            "Tool description mentions local file paths",
+            "Sources parameter description mentions file paths alongside URLs",
+            "All existing tests still pass (description changes are within Stryker-disabled block)"
+          ]
+        }
+      ]
+    }
+  ],
+  "feature_id": "query-local-rdf"
+}

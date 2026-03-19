@@ -1,0 +1,286 @@
+{
+  "schema_version": "3.0",
+  "feature_id": "query-local-rdf",
+  "events": [
+    {
+      "sid": "01-01",
+      "p": "COMMIT",
+      "s": "EXECUTED",
+      "d": "{\"unit_tests\": 57, \"acceptance_scenarios_passed\": 22, \"files_modified\": [\"src/sparql-query.ts\", \"src/sparql-query.spec.ts\"]}",
+      "t": "2026-03-19T11:06:05Z"
+    },
+    {
+      "sid": "01-02",
+      "p": "COMMIT",
+      "s": "EXECUTED",
+      "d": "{\"scenarios\": [\"WS-03\", \"WS-04\", \"WS-05\", \"WS-06\"], \"regression\": [\"WS-01\", \"WS-02\"], \"unit_tests\": \"95 passed\", \"acceptance_tests\": \"22 passed\", \"note\": \"All scenarios already passing from step 01-01 implementation\"}",
+      "t": "2026-03-19T11:08:50Z"
+    },
+    {
+      "sid": "01-03",
+      "p": "COMMIT",
+      "s": "EXECUTED",
+      "d": "{\"scenarios\": [\"WS-07\", \"WS-08\", \"WS-09\", \"WS-10\"], \"unit_tests\": \"95 passed\", \"acceptance_tests\": \"22 scenarios passed\", \"code_changes\": \"none needed\"}",
+      "t": "2026-03-19T11:09:04Z"
+    },
+    {
+      "sid": "01-05",
+      "p": "COMMIT",
+      "s": "EXECUTED",
+      "d": "{\"scenarios\": [\"WS-16\", \"WS-17\", \"WS-18\"], \"vitest\": \"95 passed\", \"cucumber\": \"22 scenarios passed\", \"result\": \"all tests green, no code changes needed\"}",
+      "t": "2026-03-19T11:09:06Z"
+    },
+    {
+      "sid": "01-04",
+      "p": "COMMIT",
+      "s": "EXECUTED",
+      "d": "{\"vitest\": \"95 passed\", \"cucumber\": \"22 scenarios passed\", \"scenarios\": [\"WS-11\",\"WS-12\",\"WS-13\",\"WS-14\",\"WS-15\"], \"result\": \"all passing, no code changes needed\"}",
+      "t": "2026-03-19T11:09:09Z"
+    },
+    {
+      "sid": "02-01",
+      "p": "COMMIT",
+      "s": "EXECUTED",
+      "d": "{\"scenarios\": [\"M2-01\", \"M2-02\", \"M2-03\"], \"action\": \"removed @skip tags\"}",
+      "t": "2026-03-19T11:10:36Z"
+    },
+    {
+      "sid": "02-02",
+      "p": "COMMIT",
+      "s": "EXECUTED",
+      "d": "{\"scenarios\": [\"M2-04\"], \"property_test\": true}",
+      "t": "2026-03-19T11:11:19Z"
+    },
+    {
+      "sid": "03-01",
+      "p": "COMMIT",
+      "s": "EXECUTED",
+      "d": "{\"descriptions_updated\": true}",
+      "t": "2026-03-19T11:11:39Z"
+    },
+    {
+      "sid": "01-01",
+      "p": "PREPARE",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:36Z"
+    },
+    {
+      "sid": "01-01",
+      "p": "RED_ACCEPTANCE",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:36Z"
+    },
+    {
+      "sid": "01-01",
+      "p": "RED_UNIT",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:36Z"
+    },
+    {
+      "sid": "01-01",
+      "p": "GREEN",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:36Z"
+    },
+    {
+      "sid": "01-02",
+      "p": "PREPARE",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:36Z"
+    },
+    {
+      "sid": "01-02",
+      "p": "RED_ACCEPTANCE",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:36Z"
+    },
+    {
+      "sid": "01-02",
+      "p": "RED_UNIT",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:36Z"
+    },
+    {
+      "sid": "01-02",
+      "p": "GREEN",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:36Z"
+    },
+    {
+      "sid": "01-03",
+      "p": "PREPARE",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:36Z"
+    },
+    {
+      "sid": "01-03",
+      "p": "RED_ACCEPTANCE",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:36Z"
+    },
+    {
+      "sid": "01-03",
+      "p": "RED_UNIT",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "01-03",
+      "p": "GREEN",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "01-04",
+      "p": "PREPARE",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "01-04",
+      "p": "RED_ACCEPTANCE",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "01-04",
+      "p": "RED_UNIT",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "01-04",
+      "p": "GREEN",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "01-05",
+      "p": "PREPARE",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "01-05",
+      "p": "RED_ACCEPTANCE",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "01-05",
+      "p": "RED_UNIT",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "01-05",
+      "p": "GREEN",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "02-01",
+      "p": "PREPARE",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "02-01",
+      "p": "RED_ACCEPTANCE",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "02-01",
+      "p": "RED_UNIT",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "02-01",
+      "p": "GREEN",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "02-02",
+      "p": "PREPARE",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "02-02",
+      "p": "RED_ACCEPTANCE",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "02-02",
+      "p": "RED_UNIT",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "02-02",
+      "p": "GREEN",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "03-01",
+      "p": "PREPARE",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "03-01",
+      "p": "RED_ACCEPTANCE",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "03-01",
+      "p": "RED_UNIT",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:37Z"
+    },
+    {
+      "sid": "03-01",
+      "p": "GREEN",
+      "s": "EXECUTED",
+      "d": "{\"backfill\": true}",
+      "t": "2026-03-19T11:16:38Z"
+    }
+  ]
+}
