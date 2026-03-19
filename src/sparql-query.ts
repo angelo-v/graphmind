@@ -171,7 +171,7 @@ export const sparqlQuery = tool({
           context.directory,
           "node_modules",
           ".bin",
-          "comunica-sparql"
+          "comunica-sparql-file"
         );
 
         const execArgs = buildComunicaArgs({

@@ -1,8 +1,6 @@
-@bug @production-config
-Feature: Local file querying works with the production configuration
-  The sparql_query tool must successfully query local RDF files
-  when installed as a production dependency, without any test-only
-  binary substitutions.
+Feature: Local file querying works with the production binary
+  The sparql_query tool uses comunica-sparql-file as the production binary,
+  which correctly handles file:// URLs for local RDF file queries.
 
   See: docs/bugs/local-rdf-file-querying-fails-in-production.md
 

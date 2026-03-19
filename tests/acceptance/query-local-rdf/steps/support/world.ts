@@ -1,7 +1,7 @@
 import { World, setWorldConstructor } from "@cucumber/cucumber";
 import type { ToolContext } from "@opencode-ai/plugin";
 import { vi } from "vitest";
-import { resolve, join } from "node:path";
+import { resolve } from "node:path";
 
 /**
  * Acceptance test world for query-local-rdf scenarios.
@@ -12,10 +12,8 @@ import { resolve, join } from "node:path";
  * - URL/remote scenarios: mock execFileAsync only (avoid network calls)
  * - writeFile/unlink (temp query file): always real (OS temp dir)
  *
- * The binary swap from comunica-sparql to comunica-sparql-file is needed
- * because @comunica/query-sparql cannot dereference file:// URLs.
- * The production code uses comunica-sparql; tests use comunica-sparql-file
- * for local file scenarios to enable real SPARQL execution over RDF files.
+ * The production code uses comunica-sparql-file which can dereference
+ * file:// URLs. No binary swap is needed in test infrastructure.
  *
  * Driving port:
  * - sparqlQuery.execute(args, context) -- for all local RDF scenarios
@@ -57,7 +55,6 @@ export class QueryLocalRdfWorld extends World {
 
   // --- Mode flags ---
   useMockExecFile = false;
-  useProductionBinary = false;
 
   constructor(options: ConstructorParameters<typeof World>[0]) {
     super(options);

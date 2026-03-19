@@ -270,7 +270,7 @@ describe("sparqlQuery", () => {
       await executeQuery();
 
       const binary = capturedBinary();
-      expect(binary).toBe("/test/project/node_modules/.bin/comunica-sparql");
+      expect(binary).toBe("/test/project/node_modules/.bin/comunica-sparql-file");
     });
 
     it("should write query file with .sparql extension in temp dir", async () => {

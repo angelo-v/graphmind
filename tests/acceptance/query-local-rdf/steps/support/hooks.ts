@@ -1,10 +1,13 @@
 import { Before, After } from "@cucumber/cucumber";
 import { promisify } from "node:util";
 import { execFile } from "node:child_process";
-import { join, resolve, basename } from "node:path";
+import { join, basename, resolve } from "node:path";
 import type { QueryLocalRdfWorld } from "./world.js";
 
 const SPARQL_QUERY_MODULE_PATH = "../../../../../src/sparql-query.js";
+const PROJECT_ROOT = resolve(import.meta.dirname, "../../../../..");
+
+type ExecFileResult = Promise<{ stdout: string; stderr: string }>;
 
 const DEFAULT_MOCK_RESULT = JSON.stringify([
   {
@@ -15,7 +18,6 @@ const DEFAULT_MOCK_RESULT = JSON.stringify([
 ]);
 
 const realExecFileAsync = promisify(execFile);
-const PROJECT_ROOT = resolve(import.meta.dirname, "../../../../..");
 
 let originalIo: Record<string, unknown> | null = null;
 
@@ -23,12 +25,6 @@ async function loadIo() {
   const sparqlQueryModule = await import(SPARQL_QUERY_MODULE_PATH);
   return sparqlQueryModule._io;
 }
-
-// Use production binary unchanged for scenarios tagged @production-config.
-// Must run before the general Before hook wires _io.
-Before("@production-config", function (this: QueryLocalRdfWorld) {
-  this.useProductionBinary = true;
-});
 
 // Enable mock mode for scenarios tagged @mock-remote.
 // Must run before the general Before hook wires _io.
@@ -48,39 +44,24 @@ Before(async function (this: QueryLocalRdfWorld) {
 
   // Wire _io.execFileAsync based on scenario category:
   // - @mock-remote scenarios: fully mock execFileAsync, capture calls
-  // - All other scenarios: real execution with comunica-sparql-file binary
+  // - All other scenarios: real execution with the production binary
   io.execFileAsync = async (
     binary: string,
     args: string[],
     options: Record<string, unknown>
-  ): Promise<{ stdout: string; stderr: string }> => {
+  ): ExecFileResult => {
     if (this.useMockExecFile) {
       // URL/remote scenario: mock to avoid network calls
       this.capturedExecFileCalls.push({ binary, args, options });
       return this.mockExecFile(binary, args, options);
     }
 
-    // For @production-config scenarios, use the production binary unchanged.
-    if (this.useProductionBinary) {
-      return realExecFileAsync(binary, args, options) as Promise<{
-        stdout: string;
-        stderr: string;
-      }>;
-    }
-
-    // Local-file scenarios: resolve binary from project root and swap
-    // comunica-sparql -> comunica-sparql-file (DT-7).
-    const binaryName = basename(binary);
-    const correctedBinary = join(
-      PROJECT_ROOT,
-      "node_modules",
-      ".bin",
-      binaryName === "comunica-sparql" ? "comunica-sparql-file" : binaryName
-    );
-    return realExecFileAsync(correctedBinary, args, options) as Promise<{
-      stdout: string;
-      stderr: string;
-    }>;
+    // Local-file scenarios: resolve binary from project root.
+    // The production code builds the path from context.directory, but in tests
+    // context.directory points to the fixture dir. We resolve from PROJECT_ROOT
+    // so the binary is found in the real node_modules/.bin/.
+    const resolvedBinary = join(PROJECT_ROOT, "node_modules", ".bin", basename(binary));
+    return realExecFileAsync(resolvedBinary, args, options) as ExecFileResult;
   };
 
   // writeFile and unlink run for real -- OS temp dir handles the .sparql files.
