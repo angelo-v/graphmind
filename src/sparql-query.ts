@@ -43,7 +43,7 @@ async function validateFileExists(filePath: string): Promise<void> {
   }
 }
 
-async function processSources(sources: readonly string[], baseDir: string): Promise<string[]> {
+export async function processSources(sources: readonly string[], baseDir: string): Promise<string[]> {
   const classified = sources.map(classifySource);
   const resolved = classified.map(s =>
     s.kind === "file" ? resolvePath(s, baseDir) : s
@@ -92,7 +92,7 @@ export const sparqlQuery = tool({
     "Execute SPARQL queries over RDF data sources using Comunica CLI. " +
     "Supports SELECT, CONSTRUCT, DESCRIBE, and ASK queries. " +
     "Can query multiple sources simultaneously including SPARQL endpoints, " +
-    "Triple Pattern Fragments servers, RDF files, and more. " +
+    "Triple Pattern Fragments servers, local RDF files (Turtle, N-Triples, JSON-LD, etc.), and more. " +
     "Useful for querying knowledge graphs, Solid pods, and linked data on the web.",
   args: {
     query: tool.schema
@@ -104,7 +104,7 @@ export const sparqlQuery = tool({
       .array(tool.schema.string())
       .min(1)
       .describe(
-        "One or more URLs to query over (e.g., SPARQL endpoints, RDF files, TPF servers)"
+        "One or more sources to query over -- URLs (e.g., SPARQL endpoints, TPF servers) or local file paths (e.g., knowledge/project.ttl)"
       ),
     outputFormat: tool.schema
       .enum([

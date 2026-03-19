@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { ToolContext } from "@opencode-ai/plugin";
-import { sparqlQuery, _io, buildComunicaArgs, stderrContainsError, classifySource, resolvePath, convertToFileUrl } from "./sparql-query";
+import * as fc from "fast-check";
+import { sparqlQuery, _io, buildComunicaArgs, stderrContainsError, classifySource, resolvePath, convertToFileUrl, processSources } from "./sparql-query";
 
 const mockExecFileAsync = vi.fn();
 const mockWriteFile = vi.fn();
@@ -590,5 +591,56 @@ describe("convertToFileUrl", () => {
     const result = convertToFileUrl(source);
     expect(result.value).toContain("file:///home/maya/my%20data/file%20name.ttl");
     expect(result.kind).toBe("url");
+  });
+});
+
+describe("processSources order preservation", () => {
+  let originalAccess: typeof _io.access;
+
+  beforeEach(() => {
+    originalAccess = _io.access;
+    _io.access = vi.fn().mockResolvedValue(undefined) as typeof _io.access;
+  });
+
+  afterEach(() => {
+    _io.access = originalAccess;
+  });
+
+  const urlSource = fc.constantFrom(
+    "https://example.org/sparql",
+    "https://query.wikidata.org/sparql",
+    "https://fragments.dbpedia.org/2016-04/en",
+    "http://dbpedia.org/sparql",
+  );
+
+  const fileSource = fc.constantFrom(
+    "/data/file.ttl",
+    "/home/user/knowledge/people.ttl",
+    "/tmp/graph.nt",
+    "/var/data/ontology.jsonld",
+  );
+
+  const mixedSources = fc.array(fc.oneof(urlSource, fileSource), { minLength: 1, maxLength: 10 });
+
+  it("preserves source order regardless of source type mix", async () => {
+    await fc.assert(
+      fc.asyncProperty(mixedSources, async (sources) => {
+        const result = await processSources(sources, "/base");
+
+        expect(result).toHaveLength(sources.length);
+
+        for (let i = 0; i < sources.length; i++) {
+          const input = sources[i];
+          const output = result[i];
+          if (input.startsWith("http://") || input.startsWith("https://")) {
+            expect(output).toBe(input);
+          } else {
+            expect(output).toMatch(/^file:\/\//);
+            expect(output).toContain(input);
+          }
+        }
+      }),
+      { numRuns: 100 },
+    );
   });
 });
