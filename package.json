@@ -26,6 +26,7 @@
   ],
   "scripts": {
     "build": "rimraf ./dist && tsc",
+    "install-local": "npm run build && rimraf ./.opencode/plugins && mkdir ./.opencode/plugins && cp ./dist/* ./.opencode/plugins",
     "dev": "tsc --watch",
     "lint": "eslint ./src --ext .ts",
     "prepare": "npm run build",
