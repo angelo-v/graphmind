@@ -71,7 +71,6 @@ Feature: Binary resolved from plugin installation directory, not project directo
     And the error message contains the expected binary path
     And the error message contains "reinstall the Graphmind plugin"
 
-  @skip
   Scenario: Missing binary error is distinguishable from query syntax error
     Given the Graphmind plugin is configured in a project directory
     And a SPARQL query with invalid syntax "NOT SPARQL AT ALL"
@@ -79,7 +78,6 @@ Feature: Binary resolved from plugin installation directory, not project directo
     When the AI executes the SPARQL query
     Then the error message does not contain "binary not found"
 
-  @skip
   Scenario: Missing binary error shows plugin path, not project path
     Given the Graphmind plugin is configured in a project directory
     And the Comunica binary is not installed
@@ -93,7 +91,6 @@ Feature: Binary resolved from plugin installation directory, not project directo
   # US-BR-03: Binary resolution independent of source path resolution
   # ============================================================================
 
-  @skip
   Scenario: Source paths continue to resolve against the project directory
     Given the project directory is the repository root
     And the Graphmind plugin is configured in a project directory
@@ -107,7 +104,7 @@ Feature: Binary resolved from plugin installation directory, not project directo
     When the AI executes the SPARQL query
     Then the query results are returned containing "Maya Chen"
 
-  @skip @mock-remote
+  @mock-remote
   Scenario: URL sources are unaffected by binary resolution change
     Given the Graphmind plugin is configured in a project directory
     And a SPARQL query "SELECT ?s WHERE { ?s ?p ?o } LIMIT 1"
