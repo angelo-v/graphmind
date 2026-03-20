@@ -64,6 +64,15 @@ Before(async function (this: QueryLocalRdfWorld) {
     return realExecFileAsync(resolvedBinary, args, options) as ExecFileResult;
   };
 
+  // Wire _io.resolveBinaryPath for missing-binary scenarios.
+  // After the fix, _io.resolveBinaryPath() returns the binary path.
+  // For missing-binary tests, override it to return a non-existent path.
+  if (this.useMissingBinary) {
+    if (typeof io.resolveBinaryPath === "function") {
+      io.resolveBinaryPath = () => this.missingBinaryPath;
+    }
+  }
+
   // writeFile and unlink run for real -- OS temp dir handles the .sparql files.
   // access runs for real -- actual file existence checks.
   // No mocking needed for these.

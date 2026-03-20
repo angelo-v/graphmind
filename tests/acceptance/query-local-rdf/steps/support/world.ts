@@ -55,6 +55,7 @@ export class QueryLocalRdfWorld extends World {
 
   // --- Mode flags ---
   useMockExecFile = false;
+  useMissingBinary = false;
 
   constructor(options: ConstructorParameters<typeof World>[0]) {
     super(options);
@@ -96,6 +97,13 @@ export class QueryLocalRdfWorld extends World {
 
   enableMockExecFile(): void {
     this.useMockExecFile = true;
+  }
+
+  /** The path that _io.resolveBinaryPath will return when binary is "missing". */
+  missingBinaryPath = "/nonexistent/path/to/comunica-sparql-file";
+
+  configureMissingBinary(): void {
+    this.useMissingBinary = true;
   }
 
   /** Absolute path to the fixture directory */
