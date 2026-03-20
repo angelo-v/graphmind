@@ -1,6 +1,6 @@
 ---
 name: graphmind-sparql-patterns
-description: "Common SPARQL query patterns for querying RDF knowledge graphs with Graphmind"
+description: "Learn common SPARQL query patterns before building a query"
 ---
 
 # SPARQL Query Patterns for Graphmind

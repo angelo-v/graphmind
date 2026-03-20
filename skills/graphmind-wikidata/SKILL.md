@@ -1,6 +1,6 @@
 ---
 name: graphmind-wikidata
-description: "Answer real-world factual questions by querying Wikidata, the world's largest open knowledge base"
+description: "Gather real-world factual data by querying Wikidata to answer user questions or build a knowledge base"
 ---
 
 # Wikidata Knowledge Skill

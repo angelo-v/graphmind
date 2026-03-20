@@ -1,6 +1,6 @@
 ---
 name: graphmind-rdf-modeling
-description: "RDF modeling patterns and ontology conventions for knowledge graph construction"
+description: "Load when generating RDF/Turtle files, modeling ontologies, or converting external data to RDF format"
 ---
 
 # RDF Modeling for Graphmind
