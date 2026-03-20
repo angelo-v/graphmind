@@ -2,9 +2,17 @@ import { tool } from "@opencode-ai/plugin";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { writeFile, unlink, access } from "node:fs/promises";
-import { join, resolve, relative } from "node:path";
+import { dirname, join, resolve, relative } from "node:path";
 import { tmpdir } from "node:os";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const BINARY_PATH = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "node_modules",
+  ".bin",
+  "comunica-sparql-file"
+);
 
 // Effect boundary: IO dependencies exposed for test interception.
 // Production code uses these; tests override them to inject mocks.
@@ -13,6 +21,7 @@ export const _io = {
   writeFile,
   unlink,
   access,
+  resolveBinaryPath: () => BINARY_PATH,
 };
 
 // --- Source classification types (discriminated union) ---
@@ -159,6 +168,16 @@ export const sparqlQuery = tool({
     } = args;
 
     try {
+      // Verify binary exists before doing any work
+      const comunicaPath = _io.resolveBinaryPath();
+      try {
+        await _io.access(comunicaPath);
+      } catch {
+        throw new Error(
+          `comunica-sparql-file binary not found at ${comunicaPath}. Please reinstall the Graphmind plugin.`
+        );
+      }
+
       // Process sources: classify, resolve, validate, convert
       const processedSources = await processSources(sources, context.directory);
 
@@ -167,12 +186,6 @@ export const sparqlQuery = tool({
       await _io.writeFile(queryFile, query, "utf-8");
 
       try {
-        const comunicaPath = join(
-          context.directory,
-          "node_modules",
-          ".bin",
-          "comunica-sparql-file"
-        );
 
         const execArgs = buildComunicaArgs({
           sources: processedSources, queryFile, outputFormat, baseIRI, lenient, httpTimeout, logLevel,

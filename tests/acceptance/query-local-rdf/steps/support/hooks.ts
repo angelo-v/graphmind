@@ -65,13 +65,11 @@ Before(async function (this: QueryLocalRdfWorld) {
   };
 
   // Wire _io.resolveBinaryPath for missing-binary scenarios.
-  // After the fix, _io.resolveBinaryPath() returns the binary path.
-  // For missing-binary tests, override it to return a non-existent path.
-  if (this.useMissingBinary) {
-    if (typeof io.resolveBinaryPath === "function") {
-      io.resolveBinaryPath = () => this.missingBinaryPath;
-    }
-  }
+  // Uses a lazy check because configureMissingBinary() is called in Given steps,
+  // which run after Before hooks. The wrapper evaluates useMissingBinary at call time.
+  const originalResolveBinaryPath = originalIo!.resolveBinaryPath as () => string;
+  io.resolveBinaryPath = () =>
+    this.useMissingBinary ? this.missingBinaryPath : originalResolveBinaryPath();
 
   // writeFile and unlink run for real -- OS temp dir handles the .sparql files.
   // access runs for real -- actual file existence checks.

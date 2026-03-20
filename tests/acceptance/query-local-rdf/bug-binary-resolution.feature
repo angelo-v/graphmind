@@ -31,7 +31,7 @@ Feature: Binary resolved from plugin installation directory, not project directo
   # US-BR-01: Binary resolution relative to plugin installation
   # ============================================================================
 
-  @skip @mock-remote
+  @mock-remote
   Scenario: Binary resolved from plugin installation directory, not project directory
     Given the Graphmind plugin is configured in a project directory
     And a SPARQL query "SELECT ?s WHERE { ?s ?p ?o } LIMIT 1"
@@ -39,7 +39,7 @@ Feature: Binary resolved from plugin installation directory, not project directo
     When the AI executes the SPARQL query
     Then the binary path used for execution does not contain the project directory
 
-  @skip @mock-remote
+  @mock-remote
   Scenario: Binary resolution works regardless of project directory location
     Given the project directory is set to "/home/tomasz/my-project"
     And the Graphmind plugin is configured in a project directory
@@ -52,7 +52,6 @@ Feature: Binary resolved from plugin installation directory, not project directo
   # US-BR-02: Clear error when binary is missing
   # ============================================================================
 
-  @skip
   Scenario: Clear error when Comunica binary is missing
     Given the Graphmind plugin is configured in a project directory
     And the Comunica binary is not installed
@@ -63,7 +62,6 @@ Feature: Binary resolved from plugin installation directory, not project directo
     And the error message contains the expected binary path
     And the error message contains "reinstall the Graphmind plugin"
 
-  @skip
   Scenario: Wikidata query produces clear error when binary is missing
     Given the Graphmind plugin is configured in a project directory
     And the Comunica binary is not installed

@@ -202,6 +202,34 @@ describe("sparqlQuery", () => {
     });
   });
 
+  describe("binary existence check", () => {
+    it("should throw a clear error when the binary does not exist", async () => {
+      const fakePath = "/nonexistent/path/to/comunica-sparql-file";
+      _io.resolveBinaryPath = () => fakePath;
+      _io.access = vi.fn().mockRejectedValue(new Error("ENOENT")) as typeof _io.access;
+
+      try {
+        await executeQuery();
+        expect.fail("Should have thrown");
+      } catch (error) {
+        expect(error).toBeInstanceOf(Error);
+        const message = (error as Error).message;
+        expect(message).toContain("comunica-sparql-file binary not found");
+        expect(message).toContain(fakePath);
+        expect(message).toContain("reinstall the Graphmind plugin");
+      }
+    });
+
+    it("should not write a temp file when the binary is missing", async () => {
+      _io.resolveBinaryPath = () => "/nonexistent/binary";
+      _io.access = vi.fn().mockRejectedValue(new Error("ENOENT")) as typeof _io.access;
+
+      await executeQuery().catch(() => {});
+
+      expect(mockWriteFile).not.toHaveBeenCalled();
+    });
+  });
+
   describe("error handling", () => {
     it("should throw error when query execution fails", async () => {
       mockExecFileAsync.mockRejectedValue(new Error("Command failed"));
@@ -266,11 +294,12 @@ describe("sparqlQuery", () => {
       givenSuccessfulExecution();
     });
 
-    it("should construct comunica-sparql binary path under node_modules/.bin", async () => {
+    it("should resolve binary path independently of project directory", async () => {
       await executeQuery();
 
       const binary = capturedBinary();
-      expect(binary).toBe("/test/project/node_modules/.bin/comunica-sparql-file");
+      expect(binary).not.toContain("/test/project");
+      expect(binary).toContain("comunica-sparql-file");
     });
 
     it("should write query file with .sparql extension in temp dir", async () => {
