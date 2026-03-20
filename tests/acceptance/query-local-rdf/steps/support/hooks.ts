@@ -1,11 +1,7 @@
 import { Before, After } from "@cucumber/cucumber";
-import { promisify } from "node:util";
-import { execFile } from "node:child_process";
-import { join, basename, resolve } from "node:path";
 import type { QueryLocalRdfWorld } from "./world.js";
 
 const SPARQL_QUERY_MODULE_PATH = "../../../../../src/sparql-query.js";
-const PROJECT_ROOT = resolve(import.meta.dirname, "../../../../..");
 
 type ExecFileResult = Promise<{ stdout: string; stderr: string }>;
 
@@ -16,8 +12,6 @@ const DEFAULT_MOCK_RESULT = JSON.stringify([
     "?o": "http://example.org/value",
   },
 ]);
-
-const realExecFileAsync = promisify(execFile);
 
 let originalIo: Record<string, unknown> | null = null;
 
@@ -42,27 +36,19 @@ Before(async function (this: QueryLocalRdfWorld) {
     originalIo = { ...io };
   }
 
-  // Wire _io.execFileAsync based on scenario category:
-  // - @mock-remote scenarios: fully mock execFileAsync, capture calls
-  // - All other scenarios: real execution with the production binary
-  io.execFileAsync = async (
-    binary: string,
-    args: string[],
-    options: Record<string, unknown>
-  ): ExecFileResult => {
-    if (this.useMockExecFile) {
-      // URL/remote scenario: mock to avoid network calls
+  // Wire _io.execFileAsync only for @mock-remote scenarios.
+  // Non-mock scenarios use the real execFileAsync unchanged -- production code
+  // resolves the binary path correctly via import.meta.url in resolveBinaryPath().
+  if (this.useMockExecFile) {
+    io.execFileAsync = async (
+      binary: string,
+      args: string[],
+      options: Record<string, unknown>
+    ): ExecFileResult => {
       this.capturedExecFileCalls.push({ binary, args, options });
       return this.mockExecFile(binary, args, options);
-    }
-
-    // Local-file scenarios: resolve binary from project root.
-    // The production code builds the path from context.directory, but in tests
-    // context.directory points to the fixture dir. We resolve from PROJECT_ROOT
-    // so the binary is found in the real node_modules/.bin/.
-    const resolvedBinary = join(PROJECT_ROOT, "node_modules", ".bin", basename(binary));
-    return realExecFileAsync(resolvedBinary, args, options) as ExecFileResult;
-  };
+    };
+  }
 
   // Wire _io.resolveBinaryPath for missing-binary scenarios.
   // Uses a lazy check because configureMissingBinary() is called in Given steps,

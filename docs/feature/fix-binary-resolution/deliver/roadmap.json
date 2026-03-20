@@ -1,0 +1,175 @@
+{
+  "roadmap": {
+    "project_id": "fix-binary-resolution",
+    "created_at": "2026-03-20T00:00:00Z",
+    "total_steps": 5
+  },
+  "validation": {
+    "status": "approved",
+    "reviewed_by": "nw-software-crafter-reviewer"
+  },
+  "phases": [
+    {
+      "id": "01",
+      "name": "Core Binary Resolution Fix",
+      "description": "Implement the _io.resolveBinaryPath function using import.meta.url + fileURLToPath + dirname, replace inline context.directory-based binary path in execute(), and verify binary is resolved from the plugin installation directory regardless of project directory.",
+      "steps": [
+        {
+          "id": "01-01",
+          "name": "Implement resolveBinaryPath and fix binary resolution",
+          "description": "Add resolveBinaryPath to the _io effect boundary: (1) import fileURLToPath from node:url and dirname from node:path, (2) compute module-level constant using dirname(fileURLToPath(import.meta.url)) + join(.., 'node_modules', '.bin', 'comunica-sparql-file'), (3) add resolveBinaryPath function to _io that returns this constant, (4) replace join(context.directory, ...) in execute() with _io.resolveBinaryPath(). Enable scenarios 2 and 3 by removing @skip tags. Update unit test at line 269-274 to verify binary path no longer contains context.directory.",
+          "test_file": "tests/acceptance/query-local-rdf/bug-binary-resolution.feature",
+          "scenario_name": "Binary resolved from plugin installation directory, not project directory; Binary resolution works regardless of project directory location",
+          "files_to_modify": [
+            "src/sparql-query.ts",
+            "src/sparql-query.spec.ts",
+            "tests/acceptance/query-local-rdf/bug-binary-resolution.feature",
+            "tests/acceptance/query-local-rdf/steps/support/hooks.ts"
+          ],
+          "acceptance_criteria": [
+            "_io.resolveBinaryPath() returns a path derived from import.meta.url, not context.directory",
+            "Binary path used by execute() does not contain context.directory",
+            "Scenarios 2 and 3 pass with @skip removed",
+            "Walking skeleton (scenario 1) still passes",
+            "Unit test verifies binary path is no longer joined with context.directory"
+          ],
+          "quality_gates": [
+            "Acceptance scenarios 1, 2, 3 pass",
+            "Unit tests pass including updated binary path test",
+            "No regressions in existing acceptance tests"
+          ],
+          "implementation_notes": "This is the core fix. The _io.resolveBinaryPath wraps a module-level constant so tests can override it via the existing _io pattern. The hooks.ts file needs updating: (1) for @mock-remote scenarios, the wrapper already captures the binary arg — after the fix, the captured binary will contain the plugin path not context.directory; (2) for real-execution scenarios, resolve binary from PROJECT_ROOT for test infra (hooks already do this). The hook line 71-73 already handles _io.resolveBinaryPath override for missing-binary scenarios. For mock-remote scenarios, hooks.ts line 63 resolves from PROJECT_ROOT — this continues to work because the hook intercepts execFileAsync and resolves the binary itself.",
+          "dependencies": [],
+          "estimated_hours": 1.5,
+          "deliverables": [
+            "src/sparql-query.ts with _io.resolveBinaryPath and fixed execute()",
+            "Updated unit tests",
+            "Scenarios 2 and 3 enabled and passing"
+          ]
+        },
+        {
+          "id": "01-02",
+          "name": "Binary existence check with clear error messages",
+          "description": "Add binary existence check before execFileAsync call: (1) get binary path from _io.resolveBinaryPath(), (2) check if binary exists using _io.access(), (3) if missing, throw a clear error: 'comunica-sparql-file binary not found at {path}. Please reinstall the Graphmind plugin.' Enable scenarios 4 and 5 (missing binary for sparql_query and wikidata_query). The error must mention the binary name, the expected path, and suggest reinstallation.",
+          "test_file": "tests/acceptance/query-local-rdf/bug-binary-resolution.feature",
+          "scenario_name": "Clear error when Comunica binary is missing; Wikidata query produces clear error when binary is missing",
+          "files_to_modify": [
+            "src/sparql-query.ts",
+            "tests/acceptance/query-local-rdf/bug-binary-resolution.feature"
+          ],
+          "acceptance_criteria": [
+            "Missing binary produces error containing 'comunica-sparql-file binary not found'",
+            "Error contains the expected binary path from _io.resolveBinaryPath()",
+            "Error contains 'reinstall the Graphmind plugin'",
+            "Wikidata delegation path also produces the same error",
+            "Scenarios 4 and 5 pass with @skip removed"
+          ],
+          "quality_gates": [
+            "Acceptance scenarios 4 and 5 pass",
+            "No regressions in scenarios 1-3",
+            "Unit tests pass"
+          ],
+          "implementation_notes": "The binary existence check should be added early in execute(), before writing the query file. Use _io.access(binaryPath) wrapped in try/catch. The wikidata_query.execute() delegates to sparqlQuery.execute(), so the same error handling covers both paths. The hooks already configure _io.resolveBinaryPath to return missingBinaryPath ('/nonexistent/path/to/comunica-sparql-file') for missing-binary scenarios. The 'When the AI queries Wikidata with the missing binary' step uses wikidataQuery.execute() directly.",
+          "dependencies": ["01-01"],
+          "estimated_hours": 1,
+          "deliverables": [
+            "Binary existence check in execute()",
+            "Clear error messages for missing binary",
+            "Scenarios 4 and 5 enabled and passing"
+          ]
+        },
+        {
+          "id": "01-03",
+          "name": "Error differentiation and path leakage prevention",
+          "description": "Ensure missing binary errors are distinguishable from query syntax errors, and that error messages show the plugin path (not the project directory). Enable scenarios 6 and 7. Scenario 6: execute a query with invalid syntax — the error should NOT mention 'binary not found'. Scenario 7: missing binary error should contain the expected binary path but NOT the project directory path.",
+          "test_file": "tests/acceptance/query-local-rdf/bug-binary-resolution.feature",
+          "scenario_name": "Missing binary error is distinguishable from query syntax error; Missing binary error shows plugin path, not project path",
+          "files_to_modify": [
+            "tests/acceptance/query-local-rdf/bug-binary-resolution.feature"
+          ],
+          "acceptance_criteria": [
+            "Syntax error messages do not contain 'binary not found'",
+            "Missing binary error contains the expected binary path",
+            "Missing binary error does not contain the project directory",
+            "Scenarios 6 and 7 pass with @skip removed"
+          ],
+          "quality_gates": [
+            "Acceptance scenarios 6 and 7 pass",
+            "No regressions in scenarios 1-5",
+            "All unit tests pass"
+          ],
+          "implementation_notes": "Scenario 6 uses 'a SPARQL query with invalid syntax' which sets up a mock that rejects with a syntax error. The error should propagate without mentioning binary not found. Scenario 7 uses configureMissingBinary() — the error should contain missingBinaryPath but NOT projectDirectory. These scenarios should largely pass from the 01-01 and 01-02 implementations. The main work is removing @skip tags and verifying. If scenario 6 fails, it means the binary check happens too early or throws for syntax error cases — but since the binary check uses _io.access and the mock-remote setup does not configure a missing binary, the binary check should pass (the intercepted execFileAsync handles the path) and the syntax error will come from the mocked execution failure.",
+          "dependencies": ["01-02"],
+          "estimated_hours": 0.5,
+          "deliverables": [
+            "Scenarios 6 and 7 enabled and passing",
+            "Error differentiation verified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "name": "Regression Verification",
+      "description": "Verify that source path resolution and URL handling remain unchanged after the binary resolution fix.",
+      "steps": [
+        {
+          "id": "02-01",
+          "name": "Source resolution regression and URL independence",
+          "description": "Enable scenarios 8 and 9 to verify: (1) source paths (local RDF files) continue to resolve against context.directory (not affected by binary fix), (2) URL sources pass through unchanged, and (3) the binary path is independent of source resolution. Scenario 8 is a real execution test (like the walking skeleton) that queries a local Turtle file. Scenario 9 uses @mock-remote to verify URL passthrough + binary independence.",
+          "test_file": "tests/acceptance/query-local-rdf/bug-binary-resolution.feature",
+          "scenario_name": "Source paths continue to resolve against the project directory; URL sources are unaffected by binary resolution change",
+          "files_to_modify": [
+            "tests/acceptance/query-local-rdf/bug-binary-resolution.feature"
+          ],
+          "acceptance_criteria": [
+            "Local file query returns 'Maya Chen' (source resolved against context.directory)",
+            "URL source passes through unchanged as 'https://query.wikidata.org/sparql'",
+            "Binary path does not contain project directory (from binary fix)",
+            "Scenarios 8 and 9 pass with @skip removed"
+          ],
+          "quality_gates": [
+            "All 9 acceptance scenarios in bug-binary-resolution.feature pass",
+            "No regressions in other acceptance tests",
+            "All unit tests pass"
+          ],
+          "implementation_notes": "Scenario 8 is a real-execution scenario identical to the walking skeleton — it exercises the full path. Scenario 9 uses @mock-remote and checks both assertions: URL passthrough and binary independence. These should pass without code changes if 01-01 through 01-03 are correctly implemented. The step 'the query engine receives the source as {string}' should already exist in common-steps or local_rdf_steps.",
+          "dependencies": ["01-01"],
+          "estimated_hours": 0.5,
+          "deliverables": [
+            "All 9 bug-binary-resolution scenarios passing",
+            "Regression tests confirmed"
+          ]
+        },
+        {
+          "id": "02-02",
+          "name": "Hooks cleanup and test infrastructure update",
+          "description": "Simplify hooks.ts: for real-execution scenarios, update the binary resolution workaround to use _io.resolveBinaryPath instead of manually constructing the path from PROJECT_ROOT. The hook currently intercepts execFileAsync and resolves the binary from PROJECT_ROOT (lines 59-64) — after the fix, the production code resolves correctly for local dev, so the hook can delegate to _io.resolveBinaryPath for the binary while still intercepting for capture purposes. Also update the unit test expectations in sparql-query.spec.ts to reflect the new binary path behavior.",
+          "test_file": "tests/acceptance/query-local-rdf/bug-binary-resolution.feature",
+          "scenario_name": "Query executes successfully when plugin runs from repository root",
+          "files_to_modify": [
+            "tests/acceptance/query-local-rdf/steps/support/hooks.ts"
+          ],
+          "acceptance_criteria": [
+            "Hooks use _io.resolveBinaryPath instead of manual PROJECT_ROOT resolution where possible",
+            "All acceptance tests (all features) still pass",
+            "Walking skeleton still passes with real execution"
+          ],
+          "quality_gates": [
+            "All acceptance tests pass",
+            "All unit tests pass",
+            "Hooks code is simplified"
+          ],
+          "implementation_notes": "Per DW-S5, the hooks should be simplified after the fix. The hook intercepts execFileAsync for two reasons: (1) @mock-remote: capture calls and return mock data — binary path doesn't matter, (2) real execution: resolve binary from PROJECT_ROOT because production code used context.directory. After the fix, production code uses import.meta.url which correctly resolves to the repo root in local dev. So for real execution, the hook can use the production binary path directly (no interception needed for binary resolution). However, the hook still needs to intercept for capture purposes in @mock-remote scenarios. Simplification: for non-mock scenarios, remove the binary path override — let production code handle it.",
+          "dependencies": ["01-01", "02-01"],
+          "estimated_hours": 0.5,
+          "deliverables": [
+            "Simplified hooks.ts",
+            "All tests passing"
+          ]
+        }
+      ]
+    }
+  ],
+  "feature_id": "fix-binary-resolution"
+}
