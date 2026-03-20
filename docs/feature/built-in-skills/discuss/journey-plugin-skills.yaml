@@ -1,0 +1,266 @@
+journey:
+  id: plugin-skills
+  name: Plugin-Provided Skills
+  version: "1.0"
+  feature: built-in-skills
+  opportunity: OPP-1
+
+  trigger:
+    description: Developer installs a plugin and expects both tools and skills to be available
+    modes:
+      - install: User adds plugin to opencode.json and restarts OpenCode
+      - publish: Plugin author packages and publishes a new version with skills
+
+  personas:
+    - name: Angelo Veltens
+      role: Plugin author (Graphmind maintainer)
+      context: Shipping domain-specific skills alongside plugin tools
+      motivation: Users get curated domain knowledge without separate installation steps
+
+    - name: Maya Chen
+      role: Plugin user (developer using OpenCode)
+      context: Installing Graphmind plugin for knowledge graph capabilities
+      motivation: Get tools AND domain expertise working with minimal configuration
+
+  job_stories:
+    - author: >
+        When I publish my OpenCode plugin, I want to include reusable skill files
+        in the npm package, so that users get domain expertise alongside the tools
+        without a separate distribution channel.
+    - user: >
+        When I install an OpenCode plugin, I want its bundled skills to become
+        available to my agents with minimal configuration, so that the AI has
+        domain-specific knowledge from the plugin author.
+
+  emotional_arc:
+    start: hopeful
+    middle: curious-focused
+    end: confident
+
+  steps:
+    - id: plugin-install
+      name: Plugin Installation
+      actor: plugin-user
+      emotion: hopeful
+      description: >
+        User adds the plugin name to the plugin array in opencode.json.
+        OpenCode auto-installs the npm package. Tools are immediately
+        available. Skills are not yet discoverable.
+      inputs: []
+      outputs:
+        - plugin-installed
+        - tools-available
+
+    - id: skill-discovery
+      name: Skill Discovery
+      actor: plugin-user
+      emotion: curious
+      description: >
+        User learns that the plugin includes skills. Discovery happens
+        via plugin startup log messages, README documentation, or agent
+        suggestion when a relevant task arises.
+      inputs:
+        - plugin-installed
+      outputs:
+        - awareness-of-skills
+      discovery_channels:
+        - plugin-log-message
+        - readme-documentation
+        - agent-suggestion
+
+    - id: skill-configuration
+      name: Skill Configuration
+      actor: plugin-user
+      emotion: focused
+      description: >
+        User adds the plugin's skills directory path to skills.paths in
+        opencode.json. This is a one-time setup step.
+      inputs:
+        - awareness-of-skills
+      outputs:
+        - skills-path-configured
+      config_change:
+        file: opencode.json
+        key: skills.paths
+        value: path-to-plugin-skills-directory
+
+    - id: skill-loading
+      name: Skill Loading
+      actor: ai-agent
+      emotion: trusting
+      description: >
+        Agent encounters a task where domain knowledge would help. It
+        calls the built-in skill tool to load the relevant plugin skill
+        by name.
+      inputs:
+        - skills-path-configured
+      outputs:
+        - skill-content-loaded
+
+    - id: skill-in-context
+      name: Skill Content in Context
+      actor: ai-agent
+      emotion: informed
+      description: >
+        The SKILL.md content is injected into the agent's context. The
+        agent now has domain-specific instructions from the plugin author.
+      inputs:
+        - skill-content-loaded
+      outputs:
+        - agent-has-domain-knowledge
+
+    - id: grounded-use
+      name: Grounded Domain Use
+      actor: ai-agent
+      emotion: confident
+      description: >
+        The agent applies skill knowledge when working on relevant tasks.
+        Responses are grounded in the plugin author's domain expertise.
+      inputs:
+        - agent-has-domain-knowledge
+      outputs:
+        - domain-grounded-response
+
+  author_steps:
+    - id: skill-creation
+      name: Skill File Creation
+      actor: plugin-author
+      emotion: creative
+      description: >
+        Author writes SKILL.md files with YAML frontmatter (name,
+        description) containing domain-specific instructions, patterns,
+        and knowledge for agents.
+      inputs: []
+      outputs:
+        - skill-files
+
+    - id: package-layout
+      name: Package Layout
+      actor: plugin-author
+      emotion: methodical
+      description: >
+        Author places skill files in a skills/ directory inside the
+        npm package. Each skill is in its own subdirectory with a
+        SKILL.md file. The skills/ directory is added to the files
+        array in package.json.
+      inputs:
+        - skill-files
+      outputs:
+        - package-with-skills
+      directory_structure:
+        root: "skills/"
+        per_skill: "{skill-name}/SKILL.md"
+        package_json_change: 'files: ["dist", "skills", ...]'
+
+    - id: publish
+      name: Publish with Skills
+      actor: plugin-author
+      emotion: confident
+      description: >
+        Author publishes the npm package. The skills/ directory is
+        included in the tarball alongside compiled tools.
+      inputs:
+        - package-with-skills
+      outputs:
+        - published-package-with-skills
+
+  error_paths:
+    - id: no-skills-config
+      trigger_step: skill-discovery
+      condition: User installs plugin but does not add skills.paths to config
+      guidance: Tools work, skills silently unavailable; plugin logs a hint at startup
+      recovery: User follows the logged hint to add skills.paths
+      severity: degraded-experience
+
+    - id: wrong-skills-path
+      trigger_step: skill-configuration
+      condition: User adds wrong path (typo, wrong directory name)
+      guidance: OpenCode scans path, finds no SKILL.md files; skills silently unavailable
+      recovery: Plugin startup hook validates and logs warning with correct path
+
+    - id: name-collision
+      trigger_step: skill-loading
+      condition: Plugin skill name conflicts with user's local skill
+      guidance: OpenCode picks first match by discovery order; local likely wins
+      recovery: Plugin author namespaces skill names with plugin prefix (e.g., graphmind-)
+
+    - id: missing-files-entry
+      trigger_step: publish
+      condition: Author forgets to add "skills" to package.json files array
+      guidance: npm publish excludes skills/ directory; users get empty path
+      recovery: Author tests locally with npm pack before publishing
+
+    - id: cache-path-mismatch
+      trigger_step: skill-configuration
+      condition: >
+        npm plugins cached in ~/.cache/opencode/node_modules/; relative path
+        "node_modules/graphmind/skills" may not resolve to the cached location
+      guidance: Plugin startup hook logs the correct absolute path
+      recovery: User uses the absolute path from the log message
+
+  integration_points:
+    - id: ip-1
+      source: npm-package
+      target: opencode-plugin-loader
+      data: Plugin code + skills/ directory in npm tarball
+
+    - id: ip-2
+      source: plugin-startup-hook
+      target: opencode-log
+      data: Log message with skills path and available skill names
+
+    - id: ip-3
+      source: opencode-json-skills-paths
+      target: opencode-skill-discovery
+      data: Filesystem path to plugin's skills/ directory
+
+    - id: ip-4
+      source: opencode-skill-discovery
+      target: filesystem
+      data: Scan for SKILL.md files in configured paths
+
+    - id: ip-5
+      source: agent-skill-tool
+      target: opencode-skill-system
+      data: Load SKILL.md content by skill name
+
+    - id: ip-6
+      source: package-json-files
+      target: npm-publish
+      data: Include skills/ in published tarball
+
+  shared_artifacts:
+    - id: skill-file
+      type: file (SKILL.md with YAML frontmatter)
+      source: plugin-author
+      consumers: [npm-package, opencode-skill-system, ai-agent]
+      description: Markdown file with name, description frontmatter and domain instructions
+
+    - id: skills-directory-path
+      type: string (filesystem path)
+      source: plugin-startup-hook
+      consumers: [opencode-json-config, opencode-skill-discovery]
+      description: Absolute or relative path to the plugin's skills/ directory
+
+    - id: skill-name
+      type: string
+      source: plugin-author (SKILL.md frontmatter)
+      consumers: [opencode-skill-system, ai-agent]
+      description: >
+        Unique skill identifier, pattern ^[a-z0-9]+(-[a-z0-9]+)*$,
+        namespaced with plugin prefix (e.g., graphmind-sparql-patterns)
+
+    - id: plugin-log-context
+      type: object
+      source: opencode-plugin-runtime
+      consumers: [plugin-startup-hook]
+      description: >
+        Plugin context providing client.app.log() for startup messages
+        and directory information for path resolution
+
+    - id: opencode-json-config
+      type: JSON file
+      source: plugin-user
+      consumers: [opencode-runtime]
+      description: >
+        User's opencode.json with plugin array and skills.paths configuration

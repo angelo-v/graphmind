@@ -9,16 +9,19 @@ Knowledge graphs as a long-term memory for your AI assistants
 
 ### From npm
 
-Add the plugin to your OpenCode configuration:
+Add the plugin and built-in skills to your OpenCode configuration:
 
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugin": ["graphmind"]
+  "plugin": ["graphmind"],
+  "skills": {
+    "paths": ["~/.cache/opencode/node_modules/graphmind/skill"]
+  }
 }
 ```
 
-OpenCode will automatically install the plugin on startup.
+OpenCode will automatically install the plugin on startup. See the [Skills](#skills) section for available skills and alternative path configurations.
 
 ## Features
 
@@ -187,6 +190,52 @@ Request specific output formats:
 | `lenient`      | boolean  | No       | If true, log errors instead of throwing |
 | `httpTimeout`  | number   | No       | HTTP request timeout in milliseconds    |
 | `logLevel`     | string   | No       | Log level: error, warn, info, or debug  |
+
+## Skills
+
+Graphmind ships domain-specific skills that give your AI agent knowledge about SPARQL query patterns and RDF modeling conventions. Skills are instruction files that improve how agents use the plugin's tools.
+
+### Available Skills
+
+| Skill | Description |
+|-------|-------------|
+| `graphmind-wikidata` | Answer real-world factual questions by querying Wikidata, the world's largest open knowledge base |
+| `graphmind-sparql-patterns` | Common SPARQL query patterns for querying RDF knowledge graphs with Graphmind |
+| `graphmind-rdf-modeling` | RDF modeling patterns and ontology conventions for knowledge graph construction |
+
+### Enabling Skills
+
+Add the skills path to your `opencode.json`:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugin": ["graphmind"],
+  "skills": {
+    "paths": ["node_modules/graphmind/skills"]
+  }
+}
+```
+
+If OpenCode installed the plugin to its cache directory, use the cache path instead:
+
+```json
+{
+  "skills": {
+    "paths": ["~/.cache/opencode/node_modules/graphmind/skills"]
+  }
+}
+```
+
+For local plugin installations, point to the local path:
+
+```json
+{
+  "skills": {
+    "paths": [".opencode/plugins/graphmind/skills"]
+  }
+}
+```
 
 ## Requirements
 
