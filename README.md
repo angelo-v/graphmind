@@ -1,3 +1,6 @@
+> [!NOTE]
+> **Disclosure:** This project is developed using LLM-assisted engineering with [nWave](https://github.com/nearwave/nwave).
+
 # graphmind
 
 Knowledge graphs as a long-term memory for your AI assistants
