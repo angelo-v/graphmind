@@ -186,7 +186,6 @@ export const sparqlQuery = tool({
       await _io.writeFile(queryFile, query, "utf-8");
 
       try {
-
         const execArgs = buildComunicaArgs({
           sources: processedSources, queryFile, outputFormat, baseIRI, lenient, httpTimeout, logLevel,
         });

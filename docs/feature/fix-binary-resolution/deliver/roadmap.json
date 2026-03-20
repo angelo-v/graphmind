@@ -26,6 +26,13 @@
             "tests/acceptance/query-local-rdf/bug-binary-resolution.feature",
             "tests/acceptance/query-local-rdf/steps/support/hooks.ts"
           ],
+          "criteria": [
+            "_io.resolveBinaryPath() returns a path derived from import.meta.url, not context.directory",
+            "Binary path used by execute() does not contain context.directory",
+            "Scenarios 2 and 3 pass with @skip removed",
+            "Walking skeleton (scenario 1) still passes",
+            "Unit test verifies binary path is no longer joined with context.directory"
+          ],
           "acceptance_criteria": [
             "_io.resolveBinaryPath() returns a path derived from import.meta.url, not context.directory",
             "Binary path used by execute() does not contain context.directory",
@@ -57,6 +64,13 @@
             "src/sparql-query.ts",
             "tests/acceptance/query-local-rdf/bug-binary-resolution.feature"
           ],
+          "criteria": [
+            "Missing binary produces error containing 'comunica-sparql-file binary not found'",
+            "Error contains the expected binary path from _io.resolveBinaryPath()",
+            "Error contains 'reinstall the Graphmind plugin'",
+            "Wikidata delegation path also produces the same error",
+            "Scenarios 4 and 5 pass with @skip removed"
+          ],
           "acceptance_criteria": [
             "Missing binary produces error containing 'comunica-sparql-file binary not found'",
             "Error contains the expected binary path from _io.resolveBinaryPath()",
@@ -86,6 +100,12 @@
           "scenario_name": "Missing binary error is distinguishable from query syntax error; Missing binary error shows plugin path, not project path",
           "files_to_modify": [
             "tests/acceptance/query-local-rdf/bug-binary-resolution.feature"
+          ],
+          "criteria": [
+            "Syntax error messages do not contain 'binary not found'",
+            "Missing binary error contains the expected binary path",
+            "Missing binary error does not contain the project directory",
+            "Scenarios 6 and 7 pass with @skip removed"
           ],
           "acceptance_criteria": [
             "Syntax error messages do not contain 'binary not found'",
@@ -122,6 +142,12 @@
           "files_to_modify": [
             "tests/acceptance/query-local-rdf/bug-binary-resolution.feature"
           ],
+          "criteria": [
+            "Local file query returns 'Maya Chen' (source resolved against context.directory)",
+            "URL source passes through unchanged as 'https://query.wikidata.org/sparql'",
+            "Binary path does not contain project directory (from binary fix)",
+            "Scenarios 8 and 9 pass with @skip removed"
+          ],
           "acceptance_criteria": [
             "Local file query returns 'Maya Chen' (source resolved against context.directory)",
             "URL source passes through unchanged as 'https://query.wikidata.org/sparql'",
@@ -149,6 +175,11 @@
           "scenario_name": "Query executes successfully when plugin runs from repository root",
           "files_to_modify": [
             "tests/acceptance/query-local-rdf/steps/support/hooks.ts"
+          ],
+          "criteria": [
+            "Hooks use _io.resolveBinaryPath instead of manual PROJECT_ROOT resolution where possible",
+            "All acceptance tests (all features) still pass",
+            "Walking skeleton still passes with real execution"
           ],
           "acceptance_criteria": [
             "Hooks use _io.resolveBinaryPath instead of manual PROJECT_ROOT resolution where possible",
