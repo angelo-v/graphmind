@@ -5,14 +5,20 @@ import { writeFile, unlink, access } from "node:fs/promises";
 import { dirname, join, resolve, relative } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
 
-const BINARY_PATH = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "node_modules",
-  ".bin",
-  "comunica-sparql-file"
-);
+function findBinaryPath(): string {
+  // Use Node's module resolution to find the Comunica package,
+  // which handles npm hoisting (binary may be in a parent node_modules).
+  const require = createRequire(import.meta.url);
+  const comunicaPkg = require.resolve("@comunica/query-sparql-file/package.json");
+  // comunicaPkg is e.g. /path/to/node_modules/@comunica/query-sparql-file/package.json
+  // The binary symlink lives in the node_modules/.bin/ directory that contains @comunica/
+  const nodeModulesDir = join(dirname(comunicaPkg), "..", "..");
+  return join(nodeModulesDir, ".bin", "comunica-sparql-file");
+}
+
+const BINARY_PATH = findBinaryPath();
 
 // Effect boundary: IO dependencies exposed for test interception.
 // Production code uses these; tests override them to inject mocks.

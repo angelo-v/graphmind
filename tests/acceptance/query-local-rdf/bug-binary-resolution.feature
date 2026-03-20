@@ -71,6 +71,7 @@ Feature: Binary resolved from plugin installation directory, not project directo
     And the error message contains the expected binary path
     And the error message contains "reinstall the Graphmind plugin"
 
+  @mock-remote
   Scenario: Missing binary error is distinguishable from query syntax error
     Given the Graphmind plugin is configured in a project directory
     And a SPARQL query with invalid syntax "NOT SPARQL AT ALL"
