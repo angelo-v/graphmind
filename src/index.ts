@@ -7,7 +7,7 @@ import { wikidataQuery } from "./wikidata-query.js";
  *
  * Provides tools for working with RDF knowledge graphs, SPARQL queries, and Solid pods.
  */
-export const RDFToolkitPlugin: Plugin = async (ctx) => {
+const RDFToolkitPlugin: Plugin = async (ctx) => {
   const { client } = ctx;
 
   // Log plugin initialization
@@ -28,7 +28,3 @@ export const RDFToolkitPlugin: Plugin = async (ctx) => {
 };
 
 export default RDFToolkitPlugin;
-
-// Export individual tools for direct use
-export { sparqlQuery } from "./sparql-query.js";
-export { wikidataQuery } from "./wikidata-query.js";

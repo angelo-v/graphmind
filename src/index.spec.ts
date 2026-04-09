@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { RDFToolkitPlugin } from "./index";
+import RDFToolkitPlugin from "./index";
 import { PluginInput } from "@opencode-ai/plugin";
 
 describe("RDFToolkitPlugin", () => {
